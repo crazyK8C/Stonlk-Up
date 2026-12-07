@@ -5,7 +5,8 @@ import { go } from '@/lib/route';
 import { LogoMark } from '../Logo';
 import { LabTerminal } from './LabTerminal';
 import { DIFFICULTY, EXERCISES, TYPE_HINT, type Exercise } from './exercises';
-import { LOG_KEY, inr, load, type Attempt } from './store';
+import { LOG_KEY, SESSION_KEY, clear, inr, load, type Attempt, type Session } from './store';
+import { HISTORY } from './market';
 import { DAY, QUADRANTS, dayKey, labStats, type LabStats } from './stats';
 
 // The Lab's own page: black and amber only. Greys are shades, not colours.
@@ -117,7 +118,17 @@ const WEEKS = 36;
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 
 function Dashboard() {
-  const [log] = useState<Attempt[]>(() => load(LOG_KEY, []));
+  const [log, setLog] = useState<Attempt[]>(() => load(LOG_KEY, []));
+  const [session, setSession] = useState(readSession);
+  // The Lab can be open in more than one tab: stay in step with the others.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === LOG_KEY) setLog(load(LOG_KEY, []));
+      if (e.key === SESSION_KEY) setSession(readSession());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const s = useMemo(() => labStats(log), [log]);
   const [filter, setFilter] = useState<'all' | 'todo' | 'solved'>('all');
   const open = (id: string) => go(`/lab/${id}`);
@@ -126,7 +137,18 @@ function Dashboard() {
     <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-3 p-3 md:gap-4 md:p-6">
       {/* Continue + progress */}
       <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <ContinueCard s={s} onOpen={open} />
+        {session ? (
+          <SessionCard
+            session={session}
+            onResume={() => open(session.ex)}
+            onDiscard={() => {
+              clear(SESSION_KEY);
+              setSession(null);
+            }}
+          />
+        ) : (
+          <ContinueCard s={s} onOpen={open} />
+        )}
         <SolvedCard s={s} />
       </div>
 
@@ -174,7 +196,7 @@ function Dashboard() {
               </div>
             }
           >
-            <ProblemTable s={s} filter={filter} onOpen={open} />
+            <ProblemTable s={s} filter={filter} live={session?.ex} onOpen={open} />
           </Panel>
           <Panel label="Activity" right={<span className="font-mono text-[10px] text-[#5c5c5c]">last {WEEKS} weeks</span>}>
             <Heatmap perDay={s.perDay} />
@@ -198,6 +220,89 @@ function Dashboard() {
         Model markets, never real prices · Paper ₹1,00,000 · Not investment advice · Results are saved in this browser
       </p>
     </main>
+  );
+}
+
+function readSession(): Session | null {
+  const v = load<Session | null>(SESSION_KEY, null);
+  return v && EXERCISES.some((e) => e.id === v.ex) && (v.phase === 'plan' || v.phase === 'run') ? v : null;
+}
+
+function SessionCard({ session, onResume, onDiscard }: { session: Session; onResume: () => void; onDiscard: () => void }) {
+  const ex = EXERCISES.find((e) => e.id === session.ex)!;
+  const day = Math.max(0, session.sim.revealed - HISTORY);
+  const running = session.phase === 'run';
+  const progress = running ? Math.min(1, day / session.days) : 0;
+  const p = session.plan;
+  return (
+    <section className="relative overflow-hidden rounded-sm border border-[#f5a524]/40 bg-[#070707] p-5 md:p-6">
+      <div className="relative flex h-full flex-col gap-4">
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: A }}>
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full opacity-60" style={{ background: A }} />
+            <span className="relative inline-flex size-2 rounded-full" style={{ background: A }} />
+          </span>
+          Session in progress
+        </span>
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[13px]" style={{ color: A }}>
+              {ex.id}
+            </span>
+            <h1 className="text-[22px] font-semibold tracking-tight text-white md:text-[26px]">{ex.title}</h1>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Tag>Level {ex.level} · {ex.levelName}</Tag>
+            <Tag>{ex.type}</Tag>
+            <Tag>{DIFFICULTY[ex.id]}</Tag>
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-[#1c1c1c] py-3 xl:grid-cols-4">
+          <SessionFact k="Step" v={running ? '3/4 · Run' : '2/4 · Plan'} />
+          <SessionFact
+            k="Where you are"
+            v={running ? (session.sim.paused !== null ? `Checkpoint · day +${day}` : `Day +${day} of ${session.days}`) : 'Setting the trade'}
+          />
+          <SessionFact
+            k={ex.mode === 'predict' ? 'Your call' : 'Position'}
+            v={
+              ex.mode === 'predict'
+                ? `${p.direction === 'up' ? 'Higher' : 'Lower'} · ${p.confidence}%`
+                : `${running ? session.sim.qty : p.qty} sh · stop ${session.sim.stop.toFixed(1)}`
+            }
+          />
+          <SessionFact k="Last active" v={ago(session.updated) === 'now' ? 'just now' : `${ago(session.updated)} ago`} />
+        </dl>
+        {running && <Bar value={progress} />}
+
+        <div className="mt-auto flex flex-wrap items-center gap-3">
+          <button
+            onClick={onResume}
+            className="inline-flex h-10 items-center gap-2 rounded-sm px-5 font-mono text-[12.5px] font-semibold text-black hover:brightness-110"
+            style={{ background: A }}
+          >
+            <Play className="size-4" /> Resume session
+          </button>
+          <button
+            onClick={onDiscard}
+            className="inline-flex h-10 items-center rounded-sm border border-[#262626] px-4 font-mono text-[12px] text-[#8a8a8a] hover:border-[#5c5c5c] hover:text-white"
+          >
+            Discard
+          </button>
+          <span className="font-mono text-[11px] text-[#5c5c5c]">Picks up on the same market, where you left it</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SessionFact({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5c5c5c]">{k}</dt>
+      <dd className="mt-0.5 truncate font-mono text-[13px] tabular-nums text-white">{v}</dd>
+    </div>
   );
 }
 
@@ -338,7 +443,17 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
   );
 }
 
-function ProblemTable({ s, filter, onOpen }: { s: LabStats; filter: 'all' | 'todo' | 'solved'; onOpen: (id: string) => void }) {
+function ProblemTable({
+  s,
+  filter,
+  live,
+  onOpen,
+}: {
+  s: LabStats;
+  filter: 'all' | 'todo' | 'solved';
+  live?: string;
+  onOpen: (id: string) => void;
+}) {
   const rows = EXERCISES.filter((e) => (filter === 'all' ? true : filter === 'solved' ? s.byEx[e.id].solved : !s.byEx[e.id].solved));
   if (!rows.length)
     return <div className="p-6 text-center font-mono text-[11px] text-[#5c5c5c]">Nothing here yet.</div>;
@@ -358,7 +473,7 @@ function ProblemTable({ s, filter, onOpen }: { s: LabStats; filter: 'all' | 'tod
         </thead>
         <tbody>
           {rows.map((e, i) => (
-            <ProblemRow key={e.id} e={e} r={s.byEx[e.id]} striped={i % 2 === 0} onOpen={onOpen} />
+            <ProblemRow key={e.id} e={e} r={s.byEx[e.id]} live={live === e.id} striped={i % 2 === 0} onOpen={onOpen} />
           ))}
         </tbody>
       </table>
@@ -370,11 +485,13 @@ function ProblemRow({
   e,
   r,
   striped,
+  live,
   onOpen,
 }: {
   e: Exercise;
   r: LabStats['byEx'][string];
   striped: boolean;
+  live: boolean;
   onOpen: (id: string) => void;
 }) {
   const Icon = r.solved ? Check : r.attempts ? CircleDot : Circle;
@@ -419,7 +536,18 @@ function ProblemRow({
       </td>
       <td className="py-2.5 pr-4 text-right">
         <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#5c5c5c] group-hover:text-[#f5a524]">
-          {r.solved ? 'Retry' : r.attempts ? 'Resume' : 'Solve'} <ArrowRight className="size-3.5" />
+          {live ? (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color: A }}>
+              <span className="size-1.5 animate-pulse rounded-full" style={{ background: A }} /> In progress
+            </span>
+          ) : r.solved ? (
+            'Retry'
+          ) : r.attempts ? (
+            'Try again'
+          ) : (
+            'Solve'
+          )}{' '}
+          <ArrowRight className="size-3.5" />
         </span>
       </td>
     </tr>
