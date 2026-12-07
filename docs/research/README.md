@@ -16,6 +16,7 @@ The visual plan lives at [strategy-lab-plan.html](strategy-lab-plan.html). Open 
 | [08-what-changes.md](08-what-changes.md) | How notes 06 and 07 change the plan: the professional repositioning, four findings that cut against what is built, new content, and the revised build order |
 | [09-how-traders-practise.md](09-how-traders-practise.md) | How traders practise, traditional and modern, the six-tool gap, and the Lab redesigned as one workbench (the Photoshop reference) |
 | [10-the-lab-as-a-terminal.md](10-the-lab-as-a-terminal.md) | Why the workbench failed, how traders use a terminal day to day, how to onboard a first-time user, and the exercise levels mapped to each pain point |
+| [11-where-we-stand.md](11-where-we-stand.md) | Competitor analysis, December 2026: what changed since note 02, a feature comparison with the closest rivals, where Stonk Up is ahead and behind, and what to build next |
 
 ## Decisions this research supports
 
