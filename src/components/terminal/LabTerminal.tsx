@@ -20,11 +20,9 @@ import {
   type Plan,
 } from './exercises';
 import { HISTORY, makeMarket, randomSeed, ruinOdds } from './market';
+import { CURRENT_KEY, LOG_KEY, TOUR_KEY, inr, load, save, type Attempt } from './store';
 
 const AMBER = '#f5a524';
-const CURRENT_KEY = 'stonkup.terminal.current';
-const LOG_KEY = 'stonkup.terminal.log';
-const TOUR_KEY = 'stonkup.terminal.toured';
 const PHASES: Phase[] = ['brief', 'plan', 'run', 'review'];
 const PHASE_LABEL: Record<Phase, string> = { brief: 'Brief', plan: 'Plan', run: 'Run', review: 'Review' };
 const ACTION_LABEL: Record<Action, string> = {
@@ -33,17 +31,6 @@ const ACTION_LABEL: Record<Action, string> = {
   exit: 'Exit all',
   add: 'Add 50% more',
   widen: 'Move stop further away',
-};
-
-type Attempt = {
-  ex: string;
-  at: number;
-  pass: boolean;
-  pnl: number;
-  r: number;
-  label: string;
-  confidence?: number;
-  correct?: boolean;
 };
 
 type Sim = {
@@ -60,23 +47,6 @@ type Sim = {
 
 type Result = { outcome: Outcome; verdict: Verdict; attempt: Attempt };
 
-function load<T>(key: string, fallback: T): T {
-  try {
-    const v = localStorage.getItem(key);
-    return v ? (JSON.parse(v) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage unavailable: the terminal still works, it just forgets */
-  }
-}
-
-const inr = (n: number) => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
 const px = (n: number) => n.toFixed(n >= 1000 ? 0 : 1);
 
 // Starting plans are deliberately imperfect where the exercise is about fixing them.
@@ -101,7 +71,7 @@ const freshSim = (plan: Plan): Sim => ({
 
 function PanelHead({ label, children, className }: { label: string; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[#1f2125] px-3', className)}>
+    <div className={cn('flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[#1c1c1c] px-3', className)}>
       <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5a524]">{label}</span>
       {children}
     </div>
@@ -110,10 +80,10 @@ function PanelHead({ label, children, className }: { label: string; children?: R
 
 function Row({ k, v, tone, sub }: { k: string; v: ReactNode; tone?: string; sub?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-[#16181b] py-1.5 last:border-0">
-      <span className="text-[12px] text-[#8b8f98]">
+    <div className="flex items-baseline justify-between gap-3 border-b border-[#141414] py-1.5 last:border-0">
+      <span className="text-[12px] text-[#8a8a8a]">
         {k}
-        {sub && <span className="block font-mono text-[10px] text-[#5b6069]">{sub}</span>}
+        {sub && <span className="block font-mono text-[10px] text-[#5c5c5c]">{sub}</span>}
       </span>
       <span className={cn('font-mono text-[13px] tabular-nums text-[#e4e4e7]', tone)}>{v}</span>
     </div>
@@ -123,9 +93,9 @@ function Row({ k, v, tone, sub }: { k: string; v: ReactNode; tone?: string; sub?
 function Field({ label, suffix, children }: { label: string; suffix?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="flex justify-between font-mono text-[10px] uppercase tracking-wider text-[#8b8f98]">
+      <span className="flex justify-between font-mono text-[10px] uppercase tracking-wider text-[#8a8a8a]">
         {label}
-        {suffix && <span className="normal-case tracking-normal text-[#5b6069]">{suffix}</span>}
+        {suffix && <span className="normal-case tracking-normal text-[#5c5c5c]">{suffix}</span>}
       </span>
       {children}
     </label>
@@ -133,7 +103,7 @@ function Field({ label, suffix, children }: { label: string; suffix?: string; ch
 }
 
 const inputCls =
-  'h-8 w-full rounded-sm border border-[#26292e] bg-[#08090a] px-2 font-mono text-[13px] tabular-nums text-white outline-none focus:border-[#f5a524]/70 disabled:opacity-50';
+  'h-8 w-full rounded-sm border border-[#262626] bg-[#000000] px-2 font-mono text-[13px] tabular-nums text-white outline-none focus:border-[#f5a524]/70 disabled:opacity-50';
 
 const TOUR: TourStop[] = [
   {
@@ -168,8 +138,18 @@ const TOUR: TourStop[] = [
   },
 ];
 
-export function LabTerminal() {
-  const [exId, setExId] = useState(() => load(CURRENT_KEY, '1.1'));
+export function LabTerminal({
+  exerciseId,
+  onOpen,
+  className,
+}: {
+  /** Exercise to load, for example from the page URL. */
+  exerciseId?: string;
+  /** Called when the user switches exercise inside the terminal. */
+  onOpen?: (id: string) => void;
+  className?: string;
+} = {}) {
+  const [exId, setExId] = useState(() => exerciseId ?? load(CURRENT_KEY, '1.1'));
   const ex = EXERCISES.find((e) => e.id === exId) ?? EXERCISES[0];
   const [seed, setSeed] = useState(randomSeed);
   const candles = useMemo(() => makeMarket(ex.scenario, seed), [ex.scenario, seed]);
@@ -206,7 +186,19 @@ export function LabTerminal() {
     setExId(id);
     setSeed(randomSeed());
     save(CURRENT_KEY, id);
-  }, []);
+    onOpen?.(id);
+  }, [onOpen]);
+
+  // Follow the URL when it changes from outside (back and forward buttons).
+  useEffect(() => {
+    if (exerciseId && exerciseId !== exId && EXERCISES.some((e) => e.id === exerciseId)) {
+      nextPhase.current = 'brief';
+      setExId(exerciseId);
+      setSeed(randomSeed());
+      save(CURRENT_KEY, exerciseId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exerciseId]);
 
   // Keep the target in step with the stop where the exercise fixes the reward-to-risk.
   const setStop = (stop: number) =>
@@ -410,9 +402,14 @@ export function LabTerminal() {
   const change = ((shownLast - candles[0].o) / candles[0].o) * 100;
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border border-[#1f2125] bg-[#0a0b0d] text-[#e4e4e7] lg:h-[calc(100dvh-9rem)] lg:min-h-[700px]">
+    <div
+      className={cn(
+        'flex flex-col overflow-hidden rounded-md border border-[#1c1c1c] bg-[#050505] text-[#e4e4e7] lg:h-[calc(100dvh-9rem)] lg:min-h-[700px]',
+        className,
+      )}
+    >
       {/* Command bar */}
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-[#1f2125] bg-[#0d0e11] px-3">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-[#1c1c1c] bg-[#0c0c0c] px-3">
         <span className="hidden font-mono text-[11px] font-semibold tracking-[0.2em] text-[#f5a524] sm:inline">LAB</span>
         <form
           className="flex min-w-0 flex-1 items-center gap-2"
@@ -427,16 +424,16 @@ export function LabTerminal() {
             onChange={(e) => setCmd(e.target.value)}
             placeholder="Type an exercise code like 2.1, or next, new, tour, help"
             aria-label="Command"
-            className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-white outline-none placeholder:text-[#4b5058]"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-white outline-none placeholder:text-[#4a4a4a]"
           />
           {cmdMsg && <span className="hidden font-mono text-[11px] text-[#f5a524] md:inline">{cmdMsg}</span>}
         </form>
-        <span className="hidden font-mono text-[10px] uppercase tracking-wider text-[#5b6069] lg:inline">
+        <span className="hidden font-mono text-[10px] uppercase tracking-wider text-[#5c5c5c] lg:inline">
           Paper ₹1,00,000 · Model data, not advice
         </span>
         <button
           onClick={() => setTouring(true)}
-          className="inline-flex items-center gap-1 rounded-sm border border-[#26292e] px-2 py-1 font-mono text-[11px] text-[#8b8f98] hover:border-[#f5a524]/50 hover:text-white"
+          className="inline-flex items-center gap-1 rounded-sm border border-[#262626] px-2 py-1 font-mono text-[11px] text-[#8a8a8a] hover:border-[#f5a524]/50 hover:text-white"
         >
           <HelpCircle className="size-3.5" /> Tour
         </button>
@@ -444,9 +441,9 @@ export function LabTerminal() {
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[236px_minmax(0,1fr)_300px]">
         {/* Exercises */}
-        <aside data-tour="exercises" className="flex min-h-0 flex-col border-b border-[#1f2125] bg-[#0b0c0e] lg:border-b-0 lg:border-r">
+        <aside data-tour="exercises" className="flex min-h-0 flex-col border-b border-[#1c1c1c] bg-[#080808] lg:border-b-0 lg:border-r">
           <PanelHead label="Exercises">
-            <span className="font-mono text-[10px] text-[#5b6069]">
+            <span className="font-mono text-[10px] text-[#5c5c5c]">
               {passed.size}/{EXERCISES.length} passed
             </span>
           </PanelHead>
@@ -455,7 +452,7 @@ export function LabTerminal() {
               const items = EXERCISES.filter((e) => e.level === lv);
               return (
                 <div key={lv} className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5">
-                  <div className="hidden px-2 pb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-[#5b6069] lg:block">
+                  <div className="hidden px-2 pb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-[#5c5c5c] lg:block">
                     Level {lv} · {items[0].levelName}
                   </div>
                   {items.map((e) => {
@@ -474,14 +471,14 @@ export function LabTerminal() {
                         <Icon
                           className={cn(
                             'mt-0.5 size-3.5 shrink-0',
-                            passed.has(e.id) ? 'text-[#22c55e]' : on ? 'text-[#f5a524]' : 'text-[#4b5058]',
+                            passed.has(e.id) ? 'text-[#f5a524]' : on ? 'text-[#f5a524]' : 'text-[#4a4a4a]',
                           )}
                         />
                         <span className="flex min-w-0 flex-col">
-                          <span className={cn('text-[12.5px] leading-tight', on ? 'text-white' : 'text-[#c4c6cc]')}>
-                            <span className="font-mono text-[#8b8f98]">{e.id}</span> {e.title}
+                          <span className={cn('text-[12.5px] leading-tight', on ? 'text-white' : 'text-[#c4c4c4]')}>
+                            <span className="font-mono text-[#8a8a8a]">{e.id}</span> {e.title}
                           </span>
-                          <span className="mt-0.5 hidden font-mono text-[10px] text-[#5b6069] lg:block">
+                          <span className="mt-0.5 hidden font-mono text-[10px] text-[#5c5c5c] lg:block">
                             {e.type} · {e.pain}
                           </span>
                         </span>
@@ -496,24 +493,24 @@ export function LabTerminal() {
 
         {/* Centre: objective, chart, bottom tabs */}
         <section className="flex min-h-0 min-w-0 flex-col">
-          <div data-tour="objective" className="shrink-0 border-b border-[#1f2125] bg-[#0d0e11] px-4 py-3">
+          <div data-tour="objective" className="shrink-0 border-b border-[#1c1c1c] bg-[#0c0c0c] px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-[11px] text-[#f5a524]">{ex.id}</span>
               <span className="text-[14px] font-semibold text-white">{ex.title}</span>
-              <span className="rounded-sm border border-[#26292e] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#8b8f98]">
+              <span className="rounded-sm border border-[#262626] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#8a8a8a]">
                 {ex.type}
               </span>
-              <span className="rounded-sm border border-[#26292e] px-1.5 py-0.5 font-mono text-[10px] text-[#8b8f98]">{ex.pain}</span>
+              <span className="rounded-sm border border-[#262626] px-1.5 py-0.5 font-mono text-[10px] text-[#8a8a8a]">{ex.pain}</span>
               <ol className="ml-auto flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider">
                 {PHASES.map((p, i) => {
                   const idx = PHASES.indexOf(phase);
                   return (
                     <li key={p} className="flex items-center gap-1">
-                      {i > 0 && <span className="text-[#33363c]">›</span>}
+                      {i > 0 && <span className="text-[#333333]">›</span>}
                       <span
                         className={cn(
                           'rounded-sm px-1.5 py-0.5',
-                          i === idx ? 'bg-[#f5a524] text-black' : i < idx ? 'text-[#22c55e]' : 'text-[#5b6069]',
+                          i === idx ? 'bg-[#f5a524] text-black' : i < idx ? 'text-[#f5a524]' : 'text-[#5c5c5c]',
                         )}
                       >
                         {PHASE_LABEL[p]}
@@ -538,7 +535,7 @@ export function LabTerminal() {
             <PanelHead label={`${name} · Daily`}>
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <span className="tabular-nums text-white">{px(shownLast)}</span>
-                <span className={cn('tabular-nums', change >= 0 ? 'text-[#22c55e]' : 'text-[#f43f5e]')}>
+                <span className={cn('tabular-nums', change >= 0 ? 'text-[#f5a524]' : 'text-[#a1a1aa]')}>
                   {change >= 0 ? '+' : ''}
                   {change.toFixed(1)}%
                 </span>
@@ -548,14 +545,14 @@ export function LabTerminal() {
                       onClick={() => setPlaying((v) => !v)}
                       disabled={sim.paused !== null}
                       aria-label={playing ? 'Pause' : 'Play'}
-                      className="rounded-sm p-1 text-[#8b8f98] hover:bg-white/5 hover:text-white disabled:opacity-40"
+                      className="rounded-sm p-1 text-[#8a8a8a] hover:bg-white/5 hover:text-white disabled:opacity-40"
                     >
                       {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                     </button>
                     <button
                       onClick={() => setSpeed((s) => (s === 1 ? 3 : s === 3 ? 8 : 1))}
                       aria-label="Change speed"
-                      className="inline-flex items-center gap-0.5 rounded-sm p-1 text-[#8b8f98] hover:bg-white/5 hover:text-white"
+                      className="inline-flex items-center gap-0.5 rounded-sm p-1 text-[#8a8a8a] hover:bg-white/5 hover:text-white"
                     >
                       <FastForward className="size-3.5" /> {speed}×
                     </button>
@@ -564,7 +561,7 @@ export function LabTerminal() {
                 {(phase === 'brief' || phase === 'plan') && (
                   <button
                     onClick={() => open(ex.id, phase)}
-                    className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[#8b8f98] hover:bg-white/5 hover:text-white"
+                    className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[#8a8a8a] hover:bg-white/5 hover:text-white"
                   >
                     <Shuffle className="size-3" /> New market
                   </button>
@@ -581,9 +578,9 @@ export function LabTerminal() {
                 lines={
                   ex.mode === 'trade' && phase !== 'brief'
                     ? [
-                        { price: entry, label: 'ENT', color: '#d4d4d8' },
-                        { price: phase === 'plan' ? plan.stop : sim.stop, label: 'STP', color: '#f43f5e' },
-                        { price: plan.target, label: 'TGT', color: '#22c55e' },
+                        { price: entry, label: 'ENT', color: '#fafafa', dash: '2 3' },
+                        { price: phase === 'plan' ? plan.stop : sim.stop, label: 'STP', color: '#8a8a8a' },
+                        { price: plan.target, label: 'TGT', color: '#f5a524' },
                       ]
                     : []
                 }
@@ -591,15 +588,15 @@ export function LabTerminal() {
             </div>
           </div>
 
-          <div data-tour="bottom" className="flex h-[230px] shrink-0 flex-col border-t border-[#1f2125] bg-[#0b0c0e]">
-            <div className="flex h-8 shrink-0 items-center gap-1 border-b border-[#1f2125] px-2">
+          <div data-tour="bottom" className="flex h-[230px] shrink-0 flex-col border-t border-[#1c1c1c] bg-[#080808]">
+            <div className="flex h-8 shrink-0 items-center gap-1 border-b border-[#1c1c1c] px-2">
               {(['blotter', 'feed', 'review'] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
                   className={cn(
                     'h-full border-b-2 px-2.5 font-mono text-[10px] uppercase tracking-[0.16em]',
-                    tab === t ? 'border-[#f5a524] text-[#f5a524]' : 'border-transparent text-[#5b6069] hover:text-[#a1a1aa]',
+                    tab === t ? 'border-[#f5a524] text-[#f5a524]' : 'border-transparent text-[#5c5c5c] hover:text-[#a1a1aa]',
                   )}
                 >
                   {t}
@@ -627,12 +624,12 @@ export function LabTerminal() {
         </section>
 
         {/* Ticket and risk */}
-        <aside className="flex min-h-0 flex-col border-t border-[#1f2125] bg-[#0b0c0e] lg:overflow-y-auto lg:border-l lg:border-t-0">
+        <aside className="flex min-h-0 flex-col border-t border-[#1c1c1c] bg-[#080808] lg:overflow-y-auto lg:border-l lg:border-t-0">
           <div data-tour="ticket">
             <PanelHead
               label={ex.mode === 'predict' ? 'Your call' : phase === 'run' || phase === 'review' ? 'Position' : 'Order ticket'}
             >
-              <span className="font-mono text-[10px] text-[#5b6069]">{name}</span>
+              <span className="font-mono text-[10px] text-[#5c5c5c]">{name}</span>
             </PanelHead>
             <div className="flex flex-col gap-3 p-3">
               {sim.paused !== null && (
@@ -640,7 +637,7 @@ export function LabTerminal() {
                   <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">
                     Checkpoint · Day +{sim.paused}
                   </div>
-                  <div className="mt-1 text-[12px] text-[#c4c6cc]">
+                  <div className="mt-1 text-[12px] text-[#c4c4c4]">
                     Price {px(shownLast)} ({(((shownLast - entry) / entry) * 100).toFixed(1)}% from entry). Your stop is{' '}
                     {px(sim.stop)}.
                   </div>
@@ -653,7 +650,7 @@ export function LabTerminal() {
                           'h-8 rounded-sm border px-2 text-left font-mono text-[12px]',
                           a === 'hold'
                             ? 'border-[#f5a524] bg-[#f5a524] font-semibold text-black'
-                            : 'border-[#33363c] text-[#d4d4d8] hover:border-[#5b6069]',
+                            : 'border-[#333333] text-[#d4d4d8] hover:border-[#5c5c5c]',
                         )}
                       >
                         {ACTION_LABEL[a]}
@@ -676,9 +673,9 @@ export function LabTerminal() {
                             'h-9 rounded-sm border font-mono text-[12px] uppercase disabled:opacity-60',
                             plan.direction === d
                               ? d === 'up'
-                                ? 'border-[#22c55e] bg-[#22c55e]/15 text-[#22c55e]'
-                                : 'border-[#f43f5e] bg-[#f43f5e]/15 text-[#f43f5e]'
-                              : 'border-[#26292e] text-[#8b8f98]',
+                                ? 'border-[#f5a524] bg-[#f5a524]/15 text-[#f5a524]'
+                                : 'border-[#a1a1aa] bg-[#e4e4e7]/15 text-[#a1a1aa]'
+                              : 'border-[#262626] text-[#8a8a8a]',
                           )}
                         >
                           {d === 'up' ? 'Higher' : 'Lower'}
@@ -697,7 +694,7 @@ export function LabTerminal() {
                       onChange={(e) => setPlan((p) => ({ ...p, confidence: Number(e.target.value) }))}
                       className="accent-[#f5a524]"
                     />
-                    <span className="text-[11px] text-[#5b6069]">
+                    <span className="text-[11px] text-[#5c5c5c]">
                       You expect to be right about {plan.confidence / 10} times in 10 at this level.
                     </span>
                   </Field>
@@ -706,12 +703,12 @@ export function LabTerminal() {
                 <>
                   <div className="grid grid-cols-2 gap-2">
                     <Field label="Side">
-                      <div className="flex h-8 items-center rounded-sm border border-[#22c55e]/40 bg-[#22c55e]/10 px-2 font-mono text-[12px] text-[#22c55e]">
+                      <div className="flex h-8 items-center rounded-sm border border-[#f5a524]/40 bg-[#f5a524]/10 px-2 font-mono text-[12px] text-[#f5a524]">
                         BUY
                       </div>
                     </Field>
                     <Field label="Entry">
-                      <div className="flex h-8 items-center rounded-sm border border-[#26292e] px-2 font-mono text-[13px] tabular-nums">
+                      <div className="flex h-8 items-center rounded-sm border border-[#262626] px-2 font-mono text-[13px] tabular-nums">
                         {px(entry)}
                       </div>
                     </Field>
@@ -741,7 +738,7 @@ export function LabTerminal() {
                       <button
                         disabled={phase !== 'plan'}
                         onClick={() => setPlan((p) => ({ ...p, qty: Math.max(1, p.qty - 1) }))}
-                        className="h-8 w-8 shrink-0 rounded-sm border border-[#26292e] font-mono text-[#8b8f98] hover:text-white disabled:opacity-50"
+                        className="h-8 w-8 shrink-0 rounded-sm border border-[#262626] font-mono text-[#8a8a8a] hover:text-white disabled:opacity-50"
                         aria-label="One fewer share"
                       >
                         −
@@ -757,7 +754,7 @@ export function LabTerminal() {
                       <button
                         disabled={phase !== 'plan'}
                         onClick={() => setPlan((p) => ({ ...p, qty: p.qty + 1 }))}
-                        className="h-8 w-8 shrink-0 rounded-sm border border-[#26292e] font-mono text-[#8b8f98] hover:text-white disabled:opacity-50"
+                        className="h-8 w-8 shrink-0 rounded-sm border border-[#262626] font-mono text-[#8a8a8a] hover:text-white disabled:opacity-50"
                         aria-label="One more share"
                       >
                         +
@@ -772,28 +769,28 @@ export function LabTerminal() {
                   <button
                     onClick={commit}
                     disabled={!!gateMsg}
-                    className="h-9 rounded-sm bg-[#f5a524] font-mono text-[12px] font-semibold text-black hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[#26292e] disabled:text-[#5b6069]"
+                    className="h-9 rounded-sm bg-[#f5a524] font-mono text-[12px] font-semibold text-black hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[#262626] disabled:text-[#5c5c5c]"
                   >
                     {ex.mode === 'predict'
                       ? 'Lock the call'
                       : `Buy ${plan.qty} @ ${px(entry)} · ${inr(plan.qty * entry)}`}
                   </button>
-                  {gateMsg && <p className="-mt-1 font-mono text-[11px] text-[#f43f5e]">{gateMsg}</p>}
+                  {gateMsg && <p className="-mt-1 font-mono text-[11px] text-[#a1a1aa]">{gateMsg}</p>}
                 </>
               )}
-              {phase === 'brief' && <p className="text-[12px] text-[#5b6069]">The ticket unlocks when you start the exercise.</p>}
+              {phase === 'brief' && <p className="text-[12px] text-[#5c5c5c]">The ticket unlocks when you start the exercise.</p>}
             </div>
           </div>
 
           {ex.mode === 'trade' && (
-            <div data-tour="risk" className="border-t border-[#1f2125]">
+            <div data-tour="risk" className="border-t border-[#1c1c1c]">
               <PanelHead label="Risk" />
               <div className="px-3 py-2">
                 {live && phase === 'plan' && (
                   <div
                     className={cn(
                       'mb-2 rounded-sm border px-2 py-1.5 font-mono text-[11px]',
-                      live.ok ? 'border-[#22c55e]/40 bg-[#22c55e]/10 text-[#22c55e]' : 'border-[#f43f5e]/40 bg-[#f43f5e]/10 text-[#f43f5e]',
+                      live.ok ? 'border-[#f5a524]/40 bg-[#f5a524]/10 text-[#f5a524]' : 'border-[#a1a1aa]/40 bg-[#e4e4e7]/10 text-[#a1a1aa]',
                     )}
                   >
                     {live.ok ? '✓ ' : '✗ '}
@@ -801,16 +798,16 @@ export function LabTerminal() {
                   </div>
                 )}
                 <Row k="Position value" v={inr(posValue)} sub={`${((posValue / ACCOUNT) * 100).toFixed(0)}% of account`} />
-                <Row k="Planned loss at stop" v={inr(-plannedLoss(plan, entry))} tone="text-[#f43f5e]" sub={`${risk.toFixed(2)}% of account`} />
-                <Row k="Reward at target" v={inr(plan.qty * (plan.target - entry))} tone="text-[#22c55e]" />
+                <Row k="Planned loss at stop" v={inr(-plannedLoss(plan, entry))} tone="text-[#a1a1aa]" sub={`${risk.toFixed(2)}% of account`} />
+                <Row k="Reward at target" v={inr(plan.qty * (plan.target - entry))} tone="text-[#f5a524]" />
                 <Row k="Reward ÷ risk" v={`${rr.toFixed(2)}×`} tone={rr >= 1.5 ? undefined : 'text-[#f5a524]'} />
                 <Row
                   k="Ruin odds"
                   sub="−30% drawdown in 100 trades at 45% wins"
                   v={`${(odds * 100).toFixed(1)}%`}
-                  tone={odds < 0.05 ? 'text-[#22c55e]' : odds < 0.2 ? 'text-[#f5a524]' : 'text-[#f43f5e]'}
+                  tone={odds < 0.05 ? 'text-[#f5a524]' : odds < 0.2 ? 'text-[#f5a524]' : 'text-[#a1a1aa]'}
                 />
-                {phase === 'run' && <Row k="Open P&L" v={inr(openPnl)} tone={openPnl >= 0 ? 'text-[#22c55e]' : 'text-[#f43f5e]'} />}
+                {phase === 'run' && <Row k="Open P&L" v={inr(openPnl)} tone={openPnl >= 0 ? 'text-[#f5a524]' : 'text-[#a1a1aa]'} />}
               </div>
             </div>
           )}
@@ -818,7 +815,7 @@ export function LabTerminal() {
       </div>
 
       {/* Status line: what to do right now */}
-      <div className="flex min-h-8 shrink-0 items-center gap-3 border-t border-[#1f2125] bg-[#0d0e11] px-3 py-1.5">
+      <div className="flex min-h-8 shrink-0 items-center gap-3 border-t border-[#1c1c1c] bg-[#0c0c0c] px-3 py-1.5">
         <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">
           Step {PHASES.indexOf(phase) + 1}/4 · {PHASE_LABEL[phase]}
         </span>
@@ -851,14 +848,14 @@ export function LabTerminal() {
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="grid h-full place-items-center p-4 text-center font-mono text-[11px] text-[#5b6069]">{text}</div>;
+  return <div className="grid h-full place-items-center p-4 text-center font-mono text-[11px] text-[#5c5c5c]">{text}</div>;
 }
 
 function Blotter({ log }: { log: Attempt[] }) {
   if (!log.length) return <Empty text="No attempts yet. Your first one will appear here." />;
   return (
     <table className="w-full font-mono text-[11px] tabular-nums">
-      <thead className="sticky top-0 bg-[#0b0c0e] text-[#5b6069]">
+      <thead className="sticky top-0 bg-[#080808] text-[#5c5c5c]">
         <tr className="text-left">
           {['Time', 'Ex', 'Objective', 'P&L', 'R', 'Result'].map((h) => (
             <th key={h} className={cn('px-3 py-1.5 font-normal uppercase tracking-wider', h === 'Time' && 'hidden sm:table-cell')}>
@@ -869,13 +866,13 @@ function Blotter({ log }: { log: Attempt[] }) {
       </thead>
       <tbody>
         {log.map((a) => (
-          <tr key={a.at} className="border-t border-[#16181b] text-[#c4c6cc]">
-            <td className="hidden px-3 py-1.5 text-[#5b6069] sm:table-cell">
+          <tr key={a.at} className="border-t border-[#141414] text-[#c4c4c4]">
+            <td className="hidden px-3 py-1.5 text-[#5c5c5c] sm:table-cell">
               {new Date(a.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
             </td>
             <td className="px-3 py-1.5 text-[#f5a524]">{a.ex}</td>
-            <td className={cn('px-3 py-1.5', a.pass ? 'text-[#22c55e]' : 'text-[#f43f5e]')}>{a.pass ? 'PASS' : 'FAIL'}</td>
-            <td className={cn('px-3 py-1.5', a.pnl > 0 ? 'text-[#22c55e]' : a.pnl < 0 ? 'text-[#f43f5e]' : '')}>
+            <td className={cn('px-3 py-1.5', a.pass ? 'text-[#f5a524]' : 'text-[#a1a1aa]')}>{a.pass ? 'PASS' : 'FAIL'}</td>
+            <td className={cn('px-3 py-1.5', a.pnl > 0 ? 'text-[#f5a524]' : a.pnl < 0 ? 'text-[#a1a1aa]' : '')}>
               {a.confidence ? '—' : inr(a.pnl)}
             </td>
             <td className="px-3 py-1.5">{a.confidence ? `${a.confidence}%` : `${a.r >= 0 ? '+' : ''}${a.r.toFixed(2)}R`}</td>
@@ -895,16 +892,16 @@ function Feed({ ex, offset, running }: { ex: Exercise; offset: number; running: 
     .reverse();
   return (
     <div className="flex flex-col">
-      <div className="px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#5b6069]">
+      <div className="px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#5c5c5c]">
         Fictional posts, written for this drill
       </div>
       {posts.length === 0 && <Empty text="Quiet so far…" />}
       {posts.map(([at, text]) => {
         const [who, msg] = text.split(' · ');
         return (
-          <div key={at} className="border-t border-[#16181b] px-3 py-2 text-[12.5px]">
-            <span className="font-mono text-[11px] text-[#8b8f98]">{who}</span>
-            <span className="ml-2 font-mono text-[10px] text-[#4b5058]">Day +{at}</span>
+          <div key={at} className="border-t border-[#141414] px-3 py-2 text-[12.5px]">
+            <span className="font-mono text-[11px] text-[#8a8a8a]">{who}</span>
+            <span className="ml-2 font-mono text-[10px] text-[#4a4a4a]">Day +{at}</span>
             <div className="text-[#d4d4d8]">{msg}</div>
           </div>
         );
@@ -940,7 +937,7 @@ function Review({
             <span
               className={cn(
                 'rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold',
-                attempt.correct ? 'bg-[#22c55e] text-black' : 'bg-[#f43f5e] text-black',
+                attempt.correct ? 'bg-[#f5a524] text-black' : 'bg-[#e4e4e7] text-black',
               )}
             >
               {attempt.correct ? 'RIGHT' : 'WRONG'} AT {attempt.confidence}%
@@ -950,7 +947,7 @@ function Review({
               <span
                 className={cn(
                   'rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold text-black',
-                  verdict.pass ? 'bg-[#22c55e]' : 'bg-[#f43f5e]',
+                  verdict.pass ? 'bg-[#f5a524]' : 'bg-[#e4e4e7]',
                 )}
               >
                 OBJECTIVE {verdict.pass ? 'PASSED' : 'MISSED'}
@@ -986,7 +983,7 @@ function Review({
         <div className="mt-1 flex gap-2">
           <button
             onClick={onRetry}
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-[#33363c] px-3 font-mono text-[11px] text-[#d4d4d8] hover:border-[#5b6069]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-[#333333] px-3 font-mono text-[11px] text-[#d4d4d8] hover:border-[#5c5c5c]"
           >
             <RotateCcw className="size-3.5" /> Retry, new market
           </button>
@@ -1002,13 +999,13 @@ function Review({
       </div>
       <div className="flex flex-col gap-2">
         {ex.mode === 'trade' && (
-          <div className="rounded-sm border border-[#1f2125] px-3 py-1">
-            <Row k="Result" v={inr(outcome.pnl)} tone={outcome.pnl >= 0 ? 'text-[#22c55e]' : 'text-[#f43f5e]'} />
+          <div className="rounded-sm border border-[#1c1c1c] px-3 py-1">
+            <Row k="Result" v={inr(outcome.pnl)} tone={outcome.pnl >= 0 ? 'text-[#f5a524]' : 'text-[#a1a1aa]'} />
             <Row k="In units of planned risk" v={`${attempt.r >= 0 ? '+' : ''}${attempt.r.toFixed(2)}R`} />
             <Row k="Closed by" v={exit ? (exit.action === 'end' ? 'end of run' : exit.action) : '—'} />
           </div>
         )}
-        <div className="rounded-sm border border-[#1f2125] p-3">
+        <div className="rounded-sm border border-[#1c1c1c] p-3">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">Why this matters · {ex.pain}</div>
           <p className="mt-1 text-[12px] leading-relaxed text-[#a1a1aa]">{ex.why}</p>
         </div>
