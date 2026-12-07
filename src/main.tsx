@@ -42,7 +42,9 @@ import { Splash, SPLASH_KEY } from './components/Splash';
 import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { StudyLuxe } from './components/StudyLuxe';
-import { LabTerminal } from './components/terminal/LabTerminal';
+import { LabEntry } from './components/terminal/LabEntry';
+import { LabApp } from './components/terminal/LabApp';
+import { usePath } from './lib/route';
 import { GapTracker } from './components/GapTracker';
 type View = 'play' | 'study' | 'practice' | 'lab' | 'stats' | 'guide';
 type Daily = {
@@ -1090,9 +1092,7 @@ function App() {
                 )}
               </>
             )}
-            {!mode && view === 'lab' && (
-              <LabTerminal />
-            )}
+            {!mode && view === 'lab' && <LabEntry />}
             {!mode && view === 'guide' && (
               <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2">
@@ -1343,8 +1343,14 @@ function App() {
     </div>
   );
 }
+// The Strategy Lab has its own full-screen page at /lab; everything else is the app.
+function Root() {
+  const path = usePath();
+  return path === '/lab' || path.startsWith('/lab/') ? <LabApp path={path} /> : <App />;
+}
+
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <Root />
   </React.StrictMode>,
 );

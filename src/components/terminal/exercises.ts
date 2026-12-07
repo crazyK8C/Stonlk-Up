@@ -286,3 +286,13 @@ export const quadrant = (pass: boolean, pnl: number) =>
     : pnl >= 0
       ? { name: 'Dumb luck', text: 'Weak process, good outcome. The most dangerous result to learn from.' }
       : { name: 'Deserved loss', text: 'Weak process, bad outcome. The fix is in the plan.' };
+
+export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+export const DIFFICULTY: Record<string, Difficulty> = {
+  '1.1': 'Easy',
+  '2.1': 'Easy',
+  '2.2': 'Medium',
+  '3.1': 'Medium',
+  '4.1': 'Hard',
+  '5.1': 'Hard',
+};

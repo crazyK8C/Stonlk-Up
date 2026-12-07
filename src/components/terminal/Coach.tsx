@@ -73,7 +73,7 @@ function Card({
     >
       <div className="flex items-start justify-between gap-3">
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5a524]">{eyebrow}</span>
-        <button onClick={onClose} aria-label="Close" className="-m-1 p-1 text-[#6b7280] hover:text-white">
+        <button onClick={onClose} aria-label="Close" className="-m-1 p-1 text-[#6b6b6b] hover:text-white">
           <X className="size-3.5" />
         </button>
       </div>
@@ -125,7 +125,7 @@ export function Tour({ stops, onDone }: { stops: TourStop[]; onDone: () => void 
         style={place(rect, stop.side)}
         footer={
           <>
-            <button onClick={onDone} className="font-mono text-[11px] text-[#6b7280] hover:text-white">
+            <button onClick={onDone} className="font-mono text-[11px] text-[#6b6b6b] hover:text-white">
               Skip tour
             </button>
             <div className="flex gap-2">
@@ -179,7 +179,7 @@ export function Hint({
       style={place(rect, side)}
       footer={
         <>
-          <span className="flex items-center gap-1.5 font-mono text-[10px] text-[#6b7280]">
+          <span className="flex items-center gap-1.5 font-mono text-[10px] text-[#6b6b6b]">
             <span className="size-1.5 animate-pulse rounded-full bg-[#f5a524]" /> Next step
           </span>
           <button

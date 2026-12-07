@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Candle } from './market';
 import type { Fill } from './exercises';
 
-const UP = '#22c55e';
-const DOWN = '#f43f5e';
+const UP = '#f5a524';
+const DOWN = '#6b6b6b';
 const AMBER = '#f5a524';
 
 type Line = { price: number; label: string; color: string; dash?: string };
@@ -68,7 +68,7 @@ export function Chart({
         {ticks.map((t) => (
           <g key={t}>
             <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.045)" />
-            <text x={w - padR + 8} y={y(t) + 3} className="fill-[#6b7280] font-mono text-[10px]">
+            <text x={w - padR + 8} y={y(t) + 3} className="fill-[#6b6b6b] font-mono text-[10px]">
               {fmt(t)}
             </text>
           </g>
@@ -89,7 +89,7 @@ export function Chart({
                 x={(x(revealed) + w - padR) / 2}
                 y={(h - padB) / 2}
                 textAnchor="middle"
-                className="fill-[#4b5563] font-mono text-[10px] uppercase tracking-[0.2em]"
+                className="fill-[#4a4a4a] font-mono text-[10px] uppercase tracking-[0.2em]"
               >
                 Hidden until you commit
               </text>
@@ -168,13 +168,13 @@ export function Chart({
           </g>
         )}
 
-        <text x={padL} y={h - 6} className="fill-[#6b7280] font-mono text-[10px]">
+        <text x={padL} y={h - 6} className="fill-[#6b6b6b] font-mono text-[10px]">
           Day −{now}
         </text>
-        <text x={x(now) - slot / 2} y={h - 6} textAnchor="middle" className="fill-[#6b7280] font-mono text-[10px]">
+        <text x={x(now) - slot / 2} y={h - 6} textAnchor="middle" className="fill-[#6b6b6b] font-mono text-[10px]">
           Day 0
         </text>
-        <text x={w - padR} y={h - 6} textAnchor="end" className="fill-[#6b7280] font-mono text-[10px]">
+        <text x={w - padR} y={h - 6} textAnchor="end" className="fill-[#6b6b6b] font-mono text-[10px]">
           Day +{candles.length - now}
         </text>
       </svg>
