@@ -1,8 +1,11 @@
+import type { Fill, Phase, Plan } from './exercises';
+
 // Lab attempts live in this browser. Shared by the terminal and the Lab dashboard.
 
 export const CURRENT_KEY = 'stonkup.terminal.current';
 export const LOG_KEY = 'stonkup.terminal.log';
 export const TOUR_KEY = 'stonkup.terminal.toured';
+export const SESSION_KEY = 'stonkup.terminal.session';
 
 export type Attempt = {
   ex: string;
@@ -33,3 +36,36 @@ export function save(key: string, value: unknown) {
 }
 
 export const inr = (n: number) => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+
+export function clear(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* nothing to clear */
+  }
+}
+
+export type Sim = {
+  revealed: number;
+  qty: number;
+  stop: number;
+  open: boolean;
+  fills: Fill[];
+  widened: boolean;
+  maxQty: number;
+  paused: number | null;
+  done: boolean;
+};
+
+/** An exercise run that has started but not reached its review. */
+export type Session = {
+  ex: string;
+  seed: number;
+  phase: Phase;
+  plan: Plan;
+  sim: Sim;
+  /** Bars in the run after the decision point. */
+  days: number;
+  started: number;
+  updated: number;
+};

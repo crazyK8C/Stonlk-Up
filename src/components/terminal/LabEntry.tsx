@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { ArrowRight } from 'lucide-react';
-import { go } from '@/lib/route';
+import { ArrowUpRight } from 'lucide-react';
 import { EXERCISES } from './exercises';
-import { LOG_KEY, load, type Attempt } from './store';
+import { LOG_KEY, SESSION_KEY, load, type Attempt, type Session } from './store';
 import { labStats } from './stats';
 
 const A = '#f5a524';
@@ -10,6 +9,7 @@ const A = '#f5a524';
 /** The Lab's front door inside the app. The Lab itself opens on its own page at /lab. */
 export function LabEntry() {
   const s = useMemo(() => labStats(load<Attempt[]>(LOG_KEY, [])), []);
+  const session = useMemo(() => load<Session | null>(SESSION_KEY, null), []);
   const levels = [...new Map(EXERCISES.map((e) => [e.level, e])).values()];
   return (
     <section className="relative overflow-hidden rounded-md border border-[#1c1c1c] bg-black text-[#e4e4e4]">
@@ -35,14 +35,16 @@ export function LabEntry() {
             drop, ignoring the crowd. You are graded on your process, and your record builds as you go.
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <button
-              onClick={() => go('/lab')}
+            <a
+              href="/lab"
+              target="_blank"
+              rel="noopener"
               className="inline-flex h-11 items-center gap-2 rounded-sm px-6 font-mono text-[13px] font-semibold text-black hover:brightness-110"
               style={{ background: A }}
             >
-              {s.attempts ? 'Open the Lab' : 'Enter the Lab'} <ArrowRight className="size-4" />
-            </button>
-            <span className="font-mono text-[11px] text-[#5c5c5c]">Opens a full-screen terminal · no real money</span>
+              {session ? 'Resume your session' : s.attempts ? 'Open the Lab' : 'Enter the Lab'} <ArrowUpRight className="size-4" />
+            </a>
+            <span className="font-mono text-[11px] text-[#5c5c5c]">{session ? `${session.ex} is waiting where you left it · opens in a new tab` : 'Opens in a new tab · no real money'}</span>
           </div>
           <dl className="mt-2 grid max-w-md grid-cols-3 border-t border-[#1c1c1c] pt-4">
             {[

@@ -20,7 +20,7 @@ import {
   type Plan,
 } from './exercises';
 import { HISTORY, makeMarket, randomSeed, ruinOdds } from './market';
-import { CURRENT_KEY, LOG_KEY, TOUR_KEY, inr, load, save, type Attempt } from './store';
+import { CURRENT_KEY, LOG_KEY, SESSION_KEY, TOUR_KEY, clear, inr, load, save, type Attempt, type Session, type Sim } from './store';
 
 const AMBER = '#f5a524';
 const PHASES: Phase[] = ['brief', 'plan', 'run', 'review'];
@@ -33,17 +33,6 @@ const ACTION_LABEL: Record<Action, string> = {
   widen: 'Move stop further away',
 };
 
-type Sim = {
-  revealed: number;
-  qty: number;
-  stop: number;
-  open: boolean;
-  fills: Fill[];
-  widened: boolean;
-  maxQty: number;
-  paused: number | null;
-  done: boolean;
-};
 
 type Result = { outcome: Outcome; verdict: Verdict; attempt: Attempt };
 
@@ -151,26 +140,39 @@ export function LabTerminal({
 } = {}) {
   const [exId, setExId] = useState(() => exerciseId ?? load(CURRENT_KEY, '1.1'));
   const ex = EXERCISES.find((e) => e.id === exId) ?? EXERCISES[0];
-  const [seed, setSeed] = useState(randomSeed);
+  // Pick up an unfinished run of this exercise, if one was saved.
+  const [restored] = useState(() => {
+    const saved = load<Session | null>(SESSION_KEY, null);
+    return saved && saved.ex === exId && (saved.phase === 'plan' || saved.phase === 'run') ? saved : null;
+  });
+  const [seed, setSeed] = useState(() => restored?.seed ?? randomSeed());
   const candles = useMemo(() => makeMarket(ex.scenario, seed), [ex.scenario, seed]);
   const entry = candles[HISTORY - 1].c;
 
-  const [phase, setPhase] = useState<Phase>('brief');
-  const [plan, setPlan] = useState<Plan>(() => startPlan(ex, entry));
-  const [sim, setSim] = useState<Sim>(() => freshSim(plan));
-  const [playing, setPlaying] = useState(false);
+  const [phase, setPhase] = useState<Phase>(() => restored?.phase ?? 'brief');
+  const [plan, setPlan] = useState<Plan>(() => restored?.plan ?? startPlan(ex, entry));
+  const [sim, setSim] = useState<Sim>(() => restored?.sim ?? freshSim(plan));
+  // A restored run carries on by itself once any checkpoint is answered.
+  const [playing, setPlaying] = useState(() => restored?.phase === 'run');
   const [speed, setSpeed] = useState(1);
   const [result, setResult] = useState<Result | null>(null);
-  const [tab, setTab] = useState<'blotter' | 'feed' | 'review'>('blotter');
+  const [tab, setTab] = useState<'blotter' | 'feed' | 'review'>(() =>
+    restored && ex.feed && restored.phase === 'run' ? 'feed' : 'blotter',
+  );
   const [log, setLog] = useState<Attempt[]>(() => load(LOG_KEY, []));
   const [touring, setTouring] = useState(() => !load(TOUR_KEY, false));
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [cmd, setCmd] = useState('');
   const [cmdMsg, setCmdMsg] = useState('');
   const nextPhase = useRef<Phase>('brief');
+  const started = useRef(restored?.started ?? Date.now());
 
   // A new exercise or a new market resets the run; the phase it lands on is set by the caller.
+  // The first render is already initialised (fresh or restored), so only later changes reset.
+  const runKey = useRef(`${exId}:${seed}`);
   useEffect(() => {
+    if (runKey.current === `${exId}:${seed}`) return;
+    runKey.current = `${exId}:${seed}`;
     const p = startPlan(ex, entry);
     setPlan(p);
     setSim(freshSim(p));
@@ -178,8 +180,28 @@ export function LabTerminal({
     setPlaying(false);
     setPhase(nextPhase.current);
     setTab(ex.feed && nextPhase.current !== 'brief' ? 'feed' : 'blotter');
+    started.current = Date.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exId, seed]);
+
+  // Keep the session in progress saved, so it shows on the dashboard and survives a reload.
+  useEffect(() => {
+    if (phase === 'plan' || phase === 'run') {
+      const session: Session = {
+        ex: ex.id,
+        seed,
+        phase,
+        plan,
+        sim,
+        days: candles.length - HISTORY,
+        started: started.current,
+        updated: Date.now(),
+      };
+      save(SESSION_KEY, session);
+    } else if (load<Session | null>(SESSION_KEY, null)?.ex === ex.id) {
+      clear(SESSION_KEY);
+    }
+  }, [ex.id, seed, phase, plan, sim, candles.length]);
 
   const open = useCallback((id: string, start: Phase = 'brief') => {
     nextPhase.current = start;
