@@ -122,6 +122,19 @@ export function HomeBento({
       return 0;
     }
   }, []);
+  // Trade attempts from the Lab terminal (predictions carry a confidence and are left out).
+  const labTrades = useMemo(() => {
+    try {
+      const log = JSON.parse(localStorage.getItem('stonkup.terminal.log') ?? '[]') as {
+        pass: boolean;
+        pnl: number;
+        confidence?: number;
+      }[];
+      return log.filter((a) => a.confidence === undefined);
+    } catch {
+      return [];
+    }
+  }, []);
   const nextTrack = useMemo(() => {
     try {
       const done = JSON.parse(localStorage.getItem('stonkup.study.done') ?? '[]') as string[];
@@ -179,11 +192,11 @@ export function HomeBento({
                 <ArrowRight />
               </Button>
               <Button size="lg" variant="outline" onClick={() => onNavigate('lab')}>
-                Open the Event Lab <FlaskConical />
+                Open the Strategy Lab <FlaskConical />
               </Button>
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-muted-foreground">
-              <span>6 market events</span>
+              <span>6 Lab exercises</span>
               <span>10 skill tracks</span>
               <span>20 decision scenarios</span>
             </div>
@@ -282,19 +295,19 @@ export function HomeBento({
           )}
         </SpotlightCard>
 
-        {/* Event Lab feature */}
+        {/* Strategy Lab feature */}
         <SpotlightCard className="md:col-span-3">
           <TileHead
             icon={FlaskConical}
-            label="Event Lab"
+            label="Strategy Lab"
             action={<Badge variant="outline">Model scenario</Badge>}
           />
           <div className="grid gap-4 sm:grid-cols-[1fr_1.1fr]">
             <div className="flex flex-col gap-2">
-              <h2 className="text-xl font-semibold tracking-tight">Live through the 2020 crash</h2>
+              <h2 className="text-xl font-semibold tracking-tight">Hold through a blind crash</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Lock a plan, decide every five days as headlines and hype arrive, then see how your
-                choices compare with simply holding.
+                Size the trade and set your stop, then decide at each checkpoint as a mystery
+                market falls. The review grades your process, not your profit.
               </p>
             </div>
             <AreaSpark
@@ -305,9 +318,9 @@ export function HomeBento({
             />
           </div>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-            <span className="text-xs text-muted-foreground">Six events · blind mode available</span>
+            <span className="text-xs text-muted-foreground">Five levels · six exercises</span>
             <Button variant="outline" size="sm" onClick={() => onNavigate('lab')}>
-              Start a run <ArrowUpRight />
+              Open the terminal <ArrowUpRight />
             </Button>
           </div>
         </SpotlightCard>
@@ -355,10 +368,36 @@ export function HomeBento({
                 </div>
               ))}
             </div>
+          ) : labTrades.length ? (
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'Lab attempts', value: String(labTrades.length), tone: 'text-foreground' },
+                {
+                  label: 'Objectives passed',
+                  value: `${labTrades.filter((a) => a.pass).length}/${labTrades.length}`,
+                  tone: 'text-foreground',
+                },
+                {
+                  label: 'Bad beats · good process, lost',
+                  value: String(labTrades.filter((a) => a.pass && a.pnl < 0).length),
+                  tone: 'text-foreground',
+                },
+                {
+                  label: 'Dumb luck · weak process, won',
+                  value: String(labTrades.filter((a) => !a.pass && a.pnl >= 0).length),
+                  tone: 'text-warn',
+                },
+              ].map((g) => (
+                <div key={g.label} className="rounded-lg bg-muted/60 p-3">
+                  <div className="text-[11px] text-muted-foreground">{g.label}</div>
+                  <div className={cn('font-mono text-lg font-semibold', g.tone)}>{g.value}</div>
+                </div>
+              ))}
+            </div>
           ) : (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Finish an Event Lab run to see your plan, behaviour, benchmark and confidence gaps.
-              Process is what you control; results swing with luck.
+              Finish a Strategy Lab exercise to see how often your process and your results
+              disagree. Process is what you control; results swing with luck.
             </p>
           )}
           <Button

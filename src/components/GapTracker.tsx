@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import type { EventRunListItem, RunSummary, RunVerdict } from '../../shared/types';
 import { api } from '../lib/api';
 
@@ -21,7 +20,7 @@ function pattern(runs: RunSummary[]) {
   return `Your most common slip: "${tag.toLowerCase()}", in ${n} of ${runs.length} run${runs.length === 1 ? '' : 's'}.`;
 }
 
-export function GapTracker({ onOpenLab }: { onOpenLab: () => void }) {
+export function GapTracker() {
   const [runs, setRuns] = useState<EventRunListItem[] | null>(null);
   useEffect(() => {
     api<EventRunListItem[]>('/events/runs')
@@ -30,23 +29,8 @@ export function GapTracker({ onOpenLab }: { onOpenLab: () => void }) {
   }, []);
   const done = (runs ?? []).filter((r) => r.done && r.summary);
   const summaries = done.map((r) => r.summary!);
-  if (runs === null) return null;
-  if (!done.length)
-    return (
-      <section className="content-panel gap-tracker">
-        <div className="section-heading compact">
-          <h3>Gap tracker</h3>
-          <span className="muted small">Your process across Event Lab runs</span>
-        </div>
-        <p>
-          Live through a market event in the Strategy Lab. Each finished run adds your plan,
-          behaviour, benchmark and confidence gaps here.
-        </p>
-        <button className="primary-btn" onClick={onOpenLab}>
-          Open the Event Lab <ArrowRight size={16} />
-        </button>
-      </section>
-    );
+  // Only older Event Lab runs feed this tracker; the Lab terminal keeps its own blotter.
+  if (runs === null || !done.length) return null;
   const triggered = summaries.filter((s) => s.checkpointsLate !== null || s.ruleIgnored);
   const late = triggered.length
     ? avg(triggered.map((s) => (s.ruleIgnored ? 2 : s.checkpointsLate!)))
