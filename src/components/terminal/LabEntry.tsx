@@ -22,12 +22,12 @@ export function LabEntry() {
           maskImage: 'radial-gradient(ellipse at 80% 20%, black, transparent 65%)',
         }}
       />
-      <div className="relative grid gap-8 p-6 md:p-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="relative grid items-center gap-8 p-5 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-10 xl:gap-16">
         <div className="flex flex-col gap-5">
           <span className="font-mono text-[11px] uppercase tracking-[0.24em]" style={{ color: A }}>
             Strategy Lab
           </span>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-white md:text-[36px]">
+          <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-white sm:text-[32px] xl:text-[38px]">
             Practise the decision, not the trade.
           </h1>
           <p className="max-w-lg text-[14.5px] leading-relaxed text-[#a1a1a1]">
@@ -39,14 +39,14 @@ export function LabEntry() {
               href="/lab"
               target="_blank"
               rel="noopener"
-              className="inline-flex h-11 items-center gap-2 rounded-sm px-6 font-mono text-[13px] font-semibold text-black hover:brightness-110"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm px-6 sm:w-auto font-mono text-[13px] font-semibold text-black hover:brightness-110"
               style={{ background: A }}
             >
               {session ? 'Resume your session' : s.attempts ? 'Open the Lab' : 'Enter the Lab'} <ArrowUpRight className="size-4" />
             </a>
             <span className="font-mono text-[11px] text-[#5c5c5c]">{session ? `${session.ex} is waiting where you left it · opens in a new tab` : 'Opens in a new tab · no real money'}</span>
           </div>
-          <dl className="mt-2 grid max-w-md grid-cols-3 border-t border-[#1c1c1c] pt-4">
+          <dl className="mt-2 grid grid-cols-3 border-t border-[#1c1c1c] pt-4">
             {[
               ['Solved', `${s.solved}/${s.total}`],
               ['Attempts', String(s.attempts)],
@@ -59,21 +59,44 @@ export function LabEntry() {
             ))}
           </dl>
         </div>
-        <ol className="flex flex-col self-center border-l border-[#1c1c1c]">
-          {levels.map((e) => {
-            const done = EXERCISES.filter((x) => x.level === e.level).every((x) => s.byEx[x.id].solved);
-            return (
-              <li key={e.level} className="relative py-2.5 pl-6">
-                <span
-                  className="absolute -left-[5px] top-[15px] size-[9px] rounded-full border"
-                  style={{ borderColor: done ? A : '#333', background: done ? A : '#000' }}
-                />
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#5c5c5c]">Level {e.level}</div>
-                <div className="text-[14px] text-white">{e.levelName}</div>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="flex min-w-0 flex-col">
+          <div className="mb-3 flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#5c5c5c]">
+            <span>Five levels · six exercises</span>
+            <span>
+              {s.solved}/{s.total} solved
+            </span>
+          </div>
+          <ol className="flex flex-col divide-y divide-[#1c1c1c] rounded-sm border border-[#1c1c1c]">
+            {levels.map((e) => {
+              const items = EXERCISES.filter((x) => x.level === e.level);
+              const solved = items.filter((x) => s.byEx[x.id].solved).length;
+              const live = items.some((x) => x.id === session?.ex);
+              return (
+                <li key={e.level} className="flex items-center gap-4 px-4 py-3">
+                  <span
+                    className="grid size-8 shrink-0 place-items-center rounded-sm border font-mono text-[12px] tabular-nums"
+                    style={
+                      solved === items.length
+                        ? { background: A, borderColor: A, color: '#000' }
+                        : { borderColor: live ? A : '#262626', color: live ? A : '#8a8a8a' }
+                    }
+                  >
+                    {e.level}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] text-white">{e.levelName}</div>
+                    <div className="truncate font-mono text-[11px] text-[#5c5c5c]">
+                      {items.map((x) => `${x.id} ${x.title}`).join(' · ')}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: live || solved === items.length ? A : '#5c5c5c' }}>
+                    {live ? 'In progress' : solved === items.length ? 'Solved' : `${solved}/${items.length}`}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </section>
   );
