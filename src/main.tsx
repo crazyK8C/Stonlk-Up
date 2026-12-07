@@ -42,7 +42,7 @@ import { Splash, SPLASH_KEY } from './components/Splash';
 import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { StudyLuxe } from './components/StudyLuxe';
-import { StrategyLab } from './components/StrategyLab';
+import { LabTerminal } from './components/terminal/LabTerminal';
 import { GapTracker } from './components/GapTracker';
 type View = 'play' | 'study' | 'practice' | 'lab' | 'stats' | 'guide';
 type Daily = {
@@ -317,7 +317,7 @@ function App() {
               <Wordmark />
             </a>
             <nav
-              className="mx-auto hidden items-center gap-1 rounded-full border border-white/[0.07] bg-card/60 p-1 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] md:flex"
+              className="mx-auto hidden items-center gap-1 rounded-full border border-white/[0.07] bg-card/60 p-1 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] lg:flex"
               aria-label="Main navigation"
             >
               {nav.map((n) => {
@@ -327,7 +327,7 @@ function App() {
                     key={n.id}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'relative flex h-9 items-center gap-2 rounded-full px-4 text-sm transition-colors',
+                      'relative flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition-colors xl:px-4',
                       active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                     )}
                     onClick={() => navigate(n.id)}
@@ -345,14 +345,14 @@ function App() {
                 );
               })}
             </nav>
-            <div className="ml-auto flex items-center gap-2 md:ml-0">
-              <span className="hidden h-8 items-center gap-1.5 rounded-full border border-white/[0.07] bg-card px-3 font-mono text-xs lg:flex">
+            <div className="ml-auto flex items-center gap-2 lg:ml-0">
+              <span className="hidden h-8 items-center gap-1.5 rounded-full border border-white/[0.07] bg-card px-3 font-mono text-xs xl:flex">
                 <Flame className="size-3.5 text-warn" />
                 {player?.streak ?? 0}
                 <span className="text-muted-foreground">streak</span>
               </span>
               <span
-                className="flex h-8 items-center gap-1.5 rounded-full border border-white/[0.07] bg-card px-3 font-mono text-xs"
+                className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.07] bg-card px-3 font-mono text-xs"
                 title={`Level ${level} · ${levels[level - 1]}`}
               >
                 <Zap className="size-3.5 text-primary" />
@@ -400,7 +400,7 @@ function App() {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-8">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12">
           <motion.div
             key={mode ? 'mode-' + mode : view}
             initial={{ opacity: 0, y: 10 }}
@@ -896,7 +896,7 @@ function App() {
                     </div>
                   ))}
                 </div>
-                {player && <GapTracker onOpenLab={() => navigate('lab')} />}
+                {player && <GapTracker />}
                 {!attempts.length ? (
                   <div className="empty-state">
                     <Target size={42} />
@@ -1091,11 +1091,7 @@ function App() {
               </>
             )}
             {!mode && view === 'lab' && (
-              <StrategyLab
-                signedIn={!!player}
-                onNeedAuth={() => setAuth(true)}
-                onOpenReflect={() => navigate('stats')}
-              />
+              <LabTerminal />
             )}
             {!mode && view === 'guide' && (
               <div className="flex flex-col gap-6">
@@ -1191,7 +1187,7 @@ function App() {
         </main>
       </div>
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-[#0b0b0e]/95 px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t bg-[#0b0b0e]/95 px-2 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
         aria-label="Mobile navigation"
       >
         {nav.map((item) => {
