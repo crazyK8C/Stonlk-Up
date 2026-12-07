@@ -15,6 +15,7 @@ The visual plan lives at [strategy-lab-plan.html](strategy-lab-plan.html). Open 
 | [07-portfolio-correlation.md](07-portfolio-correlation.md) | Correlation and diversification: the formulas, how correlations shift in crises, fund overlap, and the misconceptions to design against |
 | [08-what-changes.md](08-what-changes.md) | How notes 06 and 07 change the plan: the professional repositioning, four findings that cut against what is built, new content, and the revised build order |
 | [09-how-traders-practise.md](09-how-traders-practise.md) | How traders practise, traditional and modern, the six-tool gap, and the Lab redesigned as one workbench (the Photoshop reference) |
+| [10-the-lab-as-a-terminal.md](10-the-lab-as-a-terminal.md) | Why the workbench failed, how traders use a terminal day to day, how to onboard a first-time user, and the exercise levels mapped to each pain point |
 
 ## Decisions this research supports
 
