@@ -49,15 +49,15 @@ export function LabApp({ path }: { path: string }) {
             e.preventDefault();
             go('/lab');
           }}
-          className="font-mono text-[12px] font-semibold uppercase tracking-[0.22em]"
+          className="whitespace-nowrap font-mono text-[12px] font-semibold uppercase tracking-[0.22em]"
           style={{ color: A }}
         >
           Strategy Lab
         </a>
         {ex && (
           <>
-            <span className="text-[#333]">/</span>
-            <span className="truncate font-mono text-[12px] text-[#c4c4c4]">
+            <span className="hidden text-[#333] sm:inline">/</span>
+            <span className="hidden truncate font-mono text-[12px] text-[#c4c4c4] sm:inline">
               {ex.id} {ex.title}
             </span>
           </>
@@ -75,11 +75,11 @@ export function LabApp({ path }: { path: string }) {
       </header>
 
       {ex ? (
-        <main className="flex-1 p-2 md:p-3">
+        <main className="flex-1 p-0 pb-40 sm:p-2 sm:pb-40 lg:p-3">
           <LabTerminal
             exerciseId={ex.id}
             onOpen={(next) => go(`/lab/${next}`, true)}
-            className="rounded-sm lg:h-[calc(100dvh-4.5rem)] lg:min-h-[640px]"
+            className="rounded-none border-x-0 sm:rounded-sm sm:border-x lg:h-[calc(100dvh-4.5rem)] lg:min-h-[640px]"
           />
         </main>
       ) : (
@@ -459,14 +459,14 @@ function ProblemTable({
     return <div className="p-6 text-center font-mono text-[11px] text-[#5c5c5c]">Nothing here yet.</div>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left">
+      <table className="w-full text-left">
         <thead>
           <tr className="font-mono text-[10px] uppercase tracking-wider text-[#5c5c5c]">
             <th className="w-8 py-2 pl-4 font-normal" />
             <th className="py-2 font-normal">Exercise</th>
-            <th className="py-2 font-normal">Type</th>
-            <th className="py-2 font-normal">Difficulty</th>
-            <th className="py-2 text-right font-normal">Passed</th>
+            <th className="hidden py-2 font-normal sm:table-cell">Type</th>
+            <th className="hidden py-2 font-normal md:table-cell">Difficulty</th>
+            <th className="hidden py-2 text-right font-normal sm:table-cell">Passed</th>
             <th className="py-2 text-right font-normal">Best</th>
             <th className="py-2 pr-4" />
           </tr>
@@ -509,12 +509,15 @@ function ProblemRow({
           <span className="mr-1.5 font-mono text-[#5c5c5c]">{e.id}</span>
           {e.title}
         </div>
-        <div className="font-mono text-[10.5px] text-[#5c5c5c]">{e.pain}</div>
+        <div className="font-mono text-[10.5px] text-[#5c5c5c]">
+          <span className="md:hidden">{d} · </span>
+          {e.pain}
+        </div>
       </td>
-      <td className="py-2.5 pr-3 font-mono text-[11.5px] text-[#a1a1a1]" title={TYPE_HINT[e.type]}>
+      <td className="hidden py-2.5 pr-3 font-mono text-[11.5px] text-[#a1a1a1] sm:table-cell" title={TYPE_HINT[e.type]}>
         {e.type}
       </td>
-      <td className="py-2.5 pr-3">
+      <td className="hidden py-2.5 pr-3 md:table-cell">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#a1a1a1]">
           <span className="flex gap-0.5">
             {[0, 1, 2].map((k) => (
@@ -528,14 +531,14 @@ function ProblemRow({
           {d}
         </span>
       </td>
-      <td className="py-2.5 pr-3 text-right font-mono text-[11.5px] tabular-nums text-[#a1a1a1]">
+      <td className="hidden py-2.5 pr-3 text-right font-mono text-[11.5px] tabular-nums text-[#a1a1a1] sm:table-cell">
         {r.attempts ? `${r.passes}/${r.attempts}` : '—'}
       </td>
       <td className="py-2.5 pr-3 text-right font-mono text-[11.5px] tabular-nums text-[#a1a1a1]">
         {r.bestR === null ? '—' : `${r.bestR >= 0 ? '+' : ''}${r.bestR.toFixed(2)}R`}
       </td>
       <td className="py-2.5 pr-4 text-right">
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#5c5c5c] group-hover:text-[#f5a524]">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[11px] text-[#5c5c5c] group-hover:text-[#f5a524]">
           {live ? (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color: A }}>
               <span className="size-1.5 animate-pulse rounded-full" style={{ background: A }} /> In progress
@@ -632,7 +635,10 @@ function Heatmap({ perDay }: { perDay: Record<string, number> }) {
   const total = Object.values(perDay).reduce((a, b) => a + b, 0);
   return (
     <div className="p-4">
-      <div className="overflow-x-auto">
+      {/* Narrow screens scroll this sideways; start at the latest week. */}
+      <div className="overflow-x-auto" ref={(el) => {
+          if (el) el.scrollLeft = el.scrollWidth;
+        }}>
         <div className="grid w-max grid-flow-col grid-rows-7 gap-[3px]">
           {cells.map((t) => {
             const n = perDay[dayKey(t)] ?? 0;

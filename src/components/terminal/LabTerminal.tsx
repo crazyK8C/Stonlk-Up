@@ -165,6 +165,8 @@ export function LabTerminal({
   const [cmd, setCmd] = useState('');
   const [cmdMsg, setCmdMsg] = useState('');
   const nextPhase = useRef<Phase>('brief');
+  // Below the desktop layout the action bar at the bottom does the hint's job.
+  const compact = useMedia('(max-width: 1023px)');
   const started = useRef(restored?.started ?? Date.now());
 
   // A new exercise or a new market resets the run; the phase it lands on is set by the caller.
@@ -183,6 +185,15 @@ export function LabTerminal({
     started.current = Date.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exId, seed]);
+
+  // On phones the exercise list is a sideways strip: keep the current one in view.
+  useEffect(() => {
+    if (!compact) return;
+    const el = document.querySelector<HTMLElement>('[data-tour="exercises"] [data-current]');
+    const strip = el?.parentElement?.parentElement;
+    if (el && strip)
+      strip.scrollBy({ left: el.getBoundingClientRect().left - strip.getBoundingClientRect().left - 12, behavior: 'smooth' });
+  }, [exId, compact]);
 
   // Keep the session in progress saved, so it shows on the dashboard and survives a reload.
   useEffect(() => {
@@ -340,13 +351,18 @@ export function LabTerminal({
     setPlaying(false);
     setPhase('review');
     setTab('review');
-  }, [sim.done, phase, candles, entry, ex, plan, sim.fills, sim.maxQty, sim.widened]);
+    // On phones the review is at the bottom of the page: take the user to it.
+    if (compact)
+      setTimeout(() => document.querySelector('[data-tour="bottom"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  }, [sim.done, phase, candles, entry, ex, plan, sim.fills, sim.maxQty, sim.widened, compact]);
 
   const commit = () => {
     setSim({ ...freshSim(plan), open: ex.mode === 'trade' });
     setPhase('run');
     setPlaying(true);
     if (ex.feed) setTab('feed');
+    // On phones the ticket sits below the chart: bring the chart back into view to watch the run.
+    if (compact) document.querySelector('[data-tour="chart"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const gateMsg =
@@ -392,7 +408,7 @@ export function LabTerminal({
   // The hint follows whichever panel the current step needs.
   const hintKey = `${ex.id}:${phase}:${sim.paused ?? ''}`;
   const hint =
-    touring || dismissed.includes(hintKey)
+    touring || compact || dismissed.includes(hintKey)
       ? null
       : phase === 'brief'
         ? { target: 'objective', side: 'bottom' as const, title: 'Start here', body: ex.steps.brief }
@@ -432,9 +448,12 @@ export function LabTerminal({
     >
       {/* Command bar */}
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-[#1c1c1c] bg-[#0c0c0c] px-3">
-        <span className="hidden font-mono text-[11px] font-semibold tracking-[0.2em] text-[#f5a524] sm:inline">LAB</span>
+        <span className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#f5a524]">LAB</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-[10px] uppercase tracking-wider text-[#5c5c5c] sm:hidden">
+          Paper ₹1,00,000 · model data
+        </span>
         <form
-          className="flex min-w-0 flex-1 items-center gap-2"
+          className="hidden min-w-0 flex-1 items-center gap-2 sm:flex"
           onSubmit={(e) => {
             e.preventDefault();
             runCommand(cmd);
@@ -461,7 +480,7 @@ export function LabTerminal({
         </button>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[236px_minmax(0,1fr)_300px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,1fr)_300px]">
         {/* Exercises */}
         <aside data-tour="exercises" className="flex min-h-0 flex-col border-b border-[#1c1c1c] bg-[#080808] lg:border-b-0 lg:border-r">
           <PanelHead label="Exercises">
@@ -485,8 +504,9 @@ export function LabTerminal({
                         key={e.id}
                         onClick={() => open(e.id)}
                         title={TYPE_HINT[e.type]}
+                        data-current={on || undefined}
                         className={cn(
-                          'group relative flex shrink-0 items-start gap-2 rounded-sm border-l-2 px-2 py-1.5 text-left transition-colors',
+                          'group relative flex max-w-[240px] shrink-0 items-start gap-2 rounded-sm border-l-2 px-2 py-1.5 text-left transition-colors lg:max-w-none',
                           on ? 'border-[#f5a524] bg-[#f5a524]/[0.07]' : 'border-transparent hover:bg-white/[0.03]',
                         )}
                       >
@@ -514,8 +534,8 @@ export function LabTerminal({
         </aside>
 
         {/* Centre: objective, chart, bottom tabs */}
-        <section className="flex min-h-0 min-w-0 flex-col">
-          <div data-tour="objective" className="shrink-0 border-b border-[#1c1c1c] bg-[#0c0c0c] px-4 py-3">
+        <section className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col">
+          <div data-tour="objective" className="order-1 shrink-0 border-b lg:order-none border-[#1c1c1c] bg-[#0c0c0c] px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-[11px] text-[#f5a524]">{ex.id}</span>
               <span className="text-[14px] font-semibold text-white">{ex.title}</span>
@@ -523,7 +543,7 @@ export function LabTerminal({
                 {ex.type}
               </span>
               <span className="rounded-sm border border-[#262626] px-1.5 py-0.5 font-mono text-[10px] text-[#8a8a8a]">{ex.pain}</span>
-              <ol className="ml-auto flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider">
+              <ol className="flex basis-full items-center gap-1 font-mono text-[10px] uppercase tracking-wider sm:ml-auto sm:basis-auto">
                 {PHASES.map((p, i) => {
                   const idx = PHASES.indexOf(phase);
                   return (
@@ -546,14 +566,14 @@ export function LabTerminal({
             {phase === 'brief' && (
               <button
                 onClick={() => setPhase('plan')}
-                className="mt-2.5 inline-flex h-8 items-center gap-2 rounded-sm bg-[#f5a524] px-4 font-mono text-[12px] font-semibold text-black hover:brightness-110"
+                className="mt-2.5 hidden h-8 items-center gap-2 rounded-sm bg-[#f5a524] px-4 lg:inline-flex font-mono text-[12px] font-semibold text-black hover:brightness-110"
               >
                 Start exercise <Play className="size-3.5" />
               </button>
             )}
           </div>
 
-          <div data-tour="chart" className="flex h-[340px] flex-col lg:h-auto lg:min-h-[300px] lg:flex-1">
+          <div data-tour="chart" className="order-2 flex h-[300px] flex-col sm:h-[340px] lg:order-none lg:h-auto lg:min-h-[300px] lg:flex-1">
             <PanelHead label={`${name} · Daily`}>
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <span className="tabular-nums text-white">{px(shownLast)}</span>
@@ -610,7 +630,7 @@ export function LabTerminal({
             </div>
           </div>
 
-          <div data-tour="bottom" className="flex h-[230px] shrink-0 flex-col border-t border-[#1c1c1c] bg-[#080808]">
+          <div data-tour="bottom" className="order-4 flex h-[230px] shrink-0 lg:order-none flex-col border-t border-[#1c1c1c] bg-[#080808]">
             <div className="flex h-8 shrink-0 items-center gap-1 border-b border-[#1c1c1c] px-2">
               {(['blotter', 'feed', 'review'] as const).map((t) => (
                 <button
@@ -646,7 +666,7 @@ export function LabTerminal({
         </section>
 
         {/* Ticket and risk */}
-        <aside className="flex min-h-0 flex-col border-t border-[#1c1c1c] bg-[#080808] lg:overflow-y-auto lg:border-l lg:border-t-0">
+        <aside className="order-3 flex min-h-0 flex-col border-t border-[#1c1c1c] bg-[#080808] lg:order-none lg:overflow-y-auto lg:border-l lg:border-t-0">
           <div data-tour="ticket">
             <PanelHead
               label={ex.mode === 'predict' ? 'Your call' : phase === 'run' || phase === 'review' ? 'Position' : 'Order ticket'}
@@ -837,13 +857,71 @@ export function LabTerminal({
       </div>
 
       {/* Status line: what to do right now */}
-      <div className="flex min-h-8 shrink-0 items-center gap-3 border-t border-[#1c1c1c] bg-[#0c0c0c] px-3 py-1.5">
+      <div className="hidden min-h-8 shrink-0 items-center gap-3 border-t border-[#1c1c1c] bg-[#0c0c0c] px-3 py-1.5 lg:flex">
         <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">
           Step {PHASES.indexOf(phase) + 1}/4 · {PHASE_LABEL[phase]}
         </span>
         <span className="truncate text-[12px] text-[#a1a1aa]">
           {sim.paused !== null ? `Checkpoint: choose an action in the ticket. ${ex.steps.run}` : ex.steps[phase]}
         </span>
+      </div>
+
+      {/* Phones and tablets: what to do now, and the button that does it, always in reach */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#262626] bg-black/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur lg:hidden">
+        <div className="flex items-baseline gap-2">
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">
+            {ex.id} · {sim.paused !== null ? `Checkpoint day +${sim.paused}` : `Step ${PHASES.indexOf(phase) + 1}/4 · ${PHASE_LABEL[phase]}`}
+          </span>
+          {phase === 'run' && sim.paused === null && (
+            <span className="ml-auto font-mono text-[10px] tabular-nums text-[#5c5c5c]">
+              Day +{sim.revealed - HISTORY} of {candles.length - HISTORY}
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[#a1a1aa]">
+          {sim.paused !== null ? ex.steps.run : phase === 'plan' && gateMsg ? gateMsg : ex.steps[phase]}
+        </p>
+        <div className="mt-2 flex gap-2">
+          {phase === 'brief' && (
+            <BarButton primary onClick={() => setPhase('plan')}>
+              Start exercise <Play className="size-3.5" />
+            </BarButton>
+          )}
+          {phase === 'plan' && (
+            <BarButton primary disabled={!!gateMsg} onClick={commit}>
+              {ex.mode === 'predict' ? `Lock the call · ${plan.direction === 'up' ? 'Higher' : 'Lower'} ${plan.confidence}%` : `Buy ${plan.qty} @ ${px(entry)}`}
+            </BarButton>
+          )}
+          {phase === 'run' &&
+            (sim.paused !== null ? (
+              ex.actions.map((a) => (
+                <BarButton key={a} primary={a === 'hold'} onClick={() => decide(a)}>
+                  {SHORT_ACTION[a]}
+                </BarButton>
+              ))
+            ) : (
+              <>
+                <BarButton primary onClick={() => setPlaying((v) => !v)}>
+                  {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />} {playing ? 'Pause' : 'Play'}
+                </BarButton>
+                <BarButton onClick={() => setSpeed((v) => (v === 1 ? 3 : v === 3 ? 8 : 1))}>
+                  <FastForward className="size-3.5" /> {speed}×
+                </BarButton>
+              </>
+            ))}
+          {phase === 'review' && (
+            <>
+              <BarButton onClick={() => open(ex.id, 'plan')}>
+                <RotateCcw className="size-3.5" /> Retry
+              </BarButton>
+              {nextEx && (
+                <BarButton primary onClick={() => open(nextEx.id)}>
+                  Next · {nextEx.id}
+                </BarButton>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {touring && (
@@ -867,6 +945,44 @@ export function LabTerminal({
       )}
     </div>
   );
+}
+
+const SHORT_ACTION: Record<Action, string> = { hold: 'Hold', trim: 'Trim half', exit: 'Exit', add: 'Add 50%', widen: 'Widen stop' };
+
+function BarButton({
+  primary,
+  disabled,
+  onClick,
+  children,
+}: {
+  primary?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        'inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 truncate rounded-sm px-3 font-mono text-[12.5px] disabled:cursor-not-allowed disabled:bg-[#1c1c1c] disabled:text-[#5c5c5c]',
+        primary ? 'bg-[#f5a524] font-semibold text-black' : 'border border-[#333333] text-[#d4d4d8]',
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const sync = () => setOn(m.matches);
+    m.addEventListener('change', sync);
+    return () => m.removeEventListener('change', sync);
+  }, [query]);
+  return on;
 }
 
 function Empty({ text }: { text: string }) {

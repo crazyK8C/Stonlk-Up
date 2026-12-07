@@ -27,9 +27,16 @@ function useAnchor(id: string | null) {
 }
 
 /** Places a card beside the anchor, falling back to below or above when the side is too narrow. */
-function place(r: DOMRect, side: Side) {
+function place(r: DOMRect, side: Side): CSSProperties {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  // Phones: a full-width sheet at the top or bottom, away from the panel it points at.
+  if (vw < 640) {
+    const below = r.top + r.height / 2 < vh / 2;
+    return below
+      ? { left: 8, right: 8, bottom: 12, width: 'auto', transform: 'none' }
+      : { left: 8, right: 8, top: 12, width: 'auto', transform: 'none' };
+  }
   const gap = 12;
   let s = side;
   if (s === 'right' && r.right + gap + CARD > vw - 8) s = r.left - gap - CARD > 8 ? 'left' : 'bottom';
@@ -68,8 +75,8 @@ function Card({
     <div
       role="dialog"
       aria-label={title}
-      style={{ ...style, width: CARD }}
-      className="fixed z-[90] rounded-md border border-[#f5a524]/40 bg-[#111214] p-4 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.9)]"
+      style={{ width: CARD, ...style }}
+      className="fixed z-[90] rounded-md border border-[#f5a524]/40 bg-[#0c0c0c] p-4 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.9)]"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5a524]">{eyebrow}</span>
@@ -92,7 +99,7 @@ export function Tour({ stops, onDone }: { stops: TourStop[]; onDone: () => void 
   const stop = stops[i];
   const rect = useAnchor(stop.id);
   useEffect(() => {
-    document.querySelector(`[data-tour="${stop.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    document.querySelector(`[data-tour="${stop.id}"]`)?.scrollIntoView({ block: window.innerWidth < 640 ? 'center' : 'nearest' });
   }, [stop.id]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
