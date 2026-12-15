@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { DIFFICULTY, EXERCISES, type Difficulty, type ExerciseType } from './exercises';
 import type { Attempt } from './store';
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, ShieldCheck, TriangleAlert } from 'lucide-react';
 import {

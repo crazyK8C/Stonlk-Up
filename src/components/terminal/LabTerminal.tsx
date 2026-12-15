@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Circle, CircleDot, FastForward, HelpCircle, Pause, Play, RotateCcw, Shuffle } from 'lucide-react';
 import { cn } from '@/lib/utils';

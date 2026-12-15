@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { cn } from '@/lib/utils';
 
 // The Stonk Up mark: a rising line inside a rounded frame. The splash screen animates

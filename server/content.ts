@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import type { ContentQuestion } from '../shared/types.js';
 import { z } from 'zod';
 export const contentSchema = z

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useEffect, useRef, useState } from 'react';
 import type { Candle } from './market';
 import type { Fill } from './exercises';

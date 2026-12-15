@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 

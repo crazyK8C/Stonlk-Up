@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 // The Lab curriculum. Each exercise loads a scenario into the same terminal, gives one
 // objective and judges the process, not the profit. Mapping to pain points: note 10.
 import { ruinOdds, type ScenarioId } from './market';

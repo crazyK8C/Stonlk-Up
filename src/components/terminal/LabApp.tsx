@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, Circle, CircleDot, LayoutGrid, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -218,6 +219,7 @@ function Dashboard() {
 
       <p className="pb-4 text-center font-mono text-[10px] text-[#4a4a4a]">
         Model markets, never real prices · Paper ₹1,00,000 · Not investment advice · Results are saved in this browser
+        <br />© 2026 Kunal Chaturvedi · Stonk Up. All rights reserved.
       </p>
     </main>
   );

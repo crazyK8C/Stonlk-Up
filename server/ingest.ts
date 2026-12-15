@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import 'dotenv/config';
 import { z } from 'zod';
 import { pool } from './store.js';

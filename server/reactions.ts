@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import type { ReactionType } from '../shared/types.js';
 const cats: Record<ReactionType, { emoji: string; message: string }> = {
   happy: { emoji: '1f63a', message: 'THE CAT APPROVES.' },

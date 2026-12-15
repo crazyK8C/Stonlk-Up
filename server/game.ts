@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { createHash } from 'node:crypto';
 import type { Attempt, Calibration, Profile } from '../shared/types.js';
 import { questions } from './content.js';

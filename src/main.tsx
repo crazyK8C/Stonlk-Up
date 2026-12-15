@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -1176,7 +1177,7 @@ function App() {
             )}
           </motion.div>
           <footer className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-5 text-xs text-muted-foreground">
-            <span>© {new Date(time).getFullYear()} Stonk Up</span>
+            <span>© {Math.max(2026, new Date(time).getFullYear())} Kunal Chaturvedi · Stonk Up. All rights reserved.</span>
             <span>Educational platform. Not financial advice.</span>
             {storage === 'local-demo' && (
               <span className="ml-auto rounded-md border px-2 py-0.5 font-mono text-[11px]">
