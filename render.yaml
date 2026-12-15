@@ -8,8 +8,10 @@ services:
     branch: main
     # Dev dependencies (Vite, TypeScript) are needed to build, so NODE_ENV is
     # set only for the running server, not during the build.
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build && pnpm db:migrate
-    startCommand: NODE_ENV=production pnpm start
+    # Render's Node image no longer lets `corepack enable` write to /usr/bin, so pnpm
+    # runs through corepack directly and the server starts without pnpm.
+    buildCommand: COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm build && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm db:migrate
+    startCommand: NODE_ENV=production node_modules/.bin/tsx server/index.ts
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
