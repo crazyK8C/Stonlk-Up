@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { EXERCISES } from './exercises';

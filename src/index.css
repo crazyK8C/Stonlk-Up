@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE. */
 /* Legacy screens load below Tailwind utilities so new components always win. */
 @layer theme, base, legacy, components, utilities;
 @import 'tailwindcss';

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 // Synthetic markets for the Strategy Lab. Every path is a labelled model, never real prices.
 // Layers: geometric Brownian motion + Merton jumps + GARCH(1,1) volatility clustering
 // + Markov regime switching (bull / sideways / bear). Seeded so any run can be replayed.

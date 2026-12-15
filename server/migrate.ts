@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import { pool } from './store.js';

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useEffect, useState } from 'react';
 
 // A tiny path router: the app is one page, the Lab lives at /lab.

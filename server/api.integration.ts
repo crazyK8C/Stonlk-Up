@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 const base = process.env.TEST_API_URL ?? 'http://127.0.0.1:3001';

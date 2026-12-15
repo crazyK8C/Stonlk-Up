@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 export type ReactionType =
   'happy' | 'sad' | 'angry' | 'confused' | 'shocked' | 'celebration' | 'genius' | 'panic';
 export type Mode = 'daily' | 'unlimited';

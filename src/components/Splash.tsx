@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { LOGO_ARROW, LOGO_FRAME, LOGO_LINE } from './Logo';

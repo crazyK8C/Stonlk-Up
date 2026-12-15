@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 // The Study: an editorial, private-library dashboard. Its own visual world inside the app:
 // warm black, champagne gold, a high-contrast serif and hairline rules.
 import { useState } from 'react';

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 // Model markets for the Lab terminal. Every scenario is generated from a seed, so a run can be
 // replayed exactly, and no real prices are used (see note 05 on data licensing).
 

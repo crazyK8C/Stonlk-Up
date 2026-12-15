@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useEffect, useState } from 'react';
 import type { EventRunListItem, RunSummary, RunVerdict } from '../../shared/types';
 import { api } from '../lib/api';

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import type { Fill, Phase, Plan } from './exercises';
 
 // Lab attempts live in this browser. Shared by the terminal and the Lab dashboard.

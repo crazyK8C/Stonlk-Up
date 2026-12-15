@@ -7,7 +7,12 @@ export default defineConfig({
   server: { proxy: { '/api': 'http://127.0.0.1:3001' } },
   build: {
     outDir: 'dist',
+    // Ship no source maps: the public bundle stays minified.
+    sourcemap: false,
     rollupOptions: {
+      output: {
+        banner: '/*! Stonk Up (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary: see LICENSE. */',
+      },
       // motion ships "use client" directives for React Server Components; harmless in a SPA.
       onwarn(warning, warn) {
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 // Event Lab: model scenarios shaped like real market episodes. Prices are synthetic and
 // labelled as such; headlines paraphrase what was publicly reported at the time.
 import { rng } from './market.js';

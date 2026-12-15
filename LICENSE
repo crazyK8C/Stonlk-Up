@@ -1,0 +1,67 @@
+Stonk Up — Proprietary Software Licence
+
+Copyright (c) 2026 Kunal Chaturvedi. All rights reserved.
+Contact: kunalmanu2468@gmail.com
+
+1. Ownership
+
+   This repository and everything in it, including the source code, the
+   compiled application, the user interface and visual design, the exercises
+   and scenarios, the written content, the research notes in docs/, and the
+   names and logos "Stonk Up" and "Strategy Lab" (together, the "Software"),
+   are the property of Kunal Chaturvedi and are protected by copyright and
+   other intellectual-property laws, including the Copyright Act, 1957 (India)
+   and international treaties.
+
+2. No licence is granted
+
+   The Software is not open source. Being able to see this repository, or to
+   use the hosted application, does not give you any right to the Software
+   except as stated in section 3. In particular, without prior written
+   permission from the copyright holder you may not:
+
+   a. copy, reproduce or download the Software, in whole or in part, except
+      as needed to view it in a web browser or on GitHub;
+   b. modify, adapt, translate or create derivative works based on it;
+   c. distribute, publish, sublicense, sell, rent, lend or otherwise make it
+      available to anyone;
+   d. host, deploy or run it, or any part of it, as a service or product;
+   e. decompile, reverse engineer or disassemble the compiled application,
+      except where the law expressly allows it despite this restriction;
+   f. remove or alter any copyright, licence or attribution notice;
+   g. use the Software, or any part of it, to train, fine-tune or evaluate
+      machine-learning or artificial-intelligence models, or include it in a
+      dataset for that purpose;
+   h. use the names, logos or look of Stonk Up in a way that suggests
+      endorsement or a connection with the copyright holder.
+
+3. Permitted use
+
+   You may use the hosted application at its official address for your own
+   personal, non-commercial learning, subject to any terms shown in the
+   application. Contributors and collaborators may work on the Software only
+   under a separate written agreement with the copyright holder.
+
+4. Third-party components
+
+   Some components are owned by others and are used under their own licences.
+   Those licences apply to those components only and are listed in
+   THIRD_PARTY_NOTICES.md. Nothing in this licence restricts rights you have
+   under them.
+
+5. No warranty
+
+   The Software is provided "as is", without warranty of any kind, express or
+   implied, including fitness for a particular purpose and non-infringement.
+   Stonk Up is an educational tool. Nothing in it is investment advice. The
+   copyright holder is not liable for any claim, loss or damage arising from
+   use of the Software.
+
+6. Termination
+
+   Any use that breaks these terms ends your permission to use the Software
+   immediately, and the copyright holder may enforce their rights by any
+   lawful means.
+
+For permission to use the Software in any other way, write to
+kunalmanu2468@gmail.com.

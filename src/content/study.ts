@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 // Study tracks: short concept lessons with a worked example and a self-check.
 // Self-checks award no XP, so their answers can live in the client bundle.
 export interface StudyTrack {

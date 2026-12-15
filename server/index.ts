@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';

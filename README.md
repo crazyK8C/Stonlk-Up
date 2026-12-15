@@ -75,3 +75,9 @@ Phase 2: interactive case studies, portfolios, real leaderboards, achievement aw
 Before public release: configure PostgreSQL and HTTPS, test the PostgreSQL integration suite, add password recovery/email verification and guest-to-account conversion, use persistent round tickets/distributed rate limiting for multiple API instances, install an ingestion scheduler and editorial review pipeline, expand and review the content bank. This MVP has real server-controlled learning gameplay, not real-money trading.
 
 Verified locally: strict TypeScript and Vite production build, six scoring/date/calculation unit tests, live authentication and scoring integration checks, desktop and mobile guest gameplay, answer reveal, local cat assets, and statistics. PostgreSQL execution and FRED fetching remain unverified without a database service and API key. The local demo adapter retries brief Windows/OneDrive file locks and rolls back in-memory changes if persistence fails.
+
+## Licence
+
+Copyright (c) 2026 Kunal Chaturvedi. All rights reserved.
+
+Stonk Up is proprietary software. The code, content and design are not open source: you may not copy, modify, distribute, host or use them to train AI models without written permission. See [LICENSE](LICENSE) for the full terms and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for components owned by others. For permission, contact kunalmanu2468@gmail.com.
