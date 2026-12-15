@@ -17,6 +17,7 @@ The visual plan lives at [strategy-lab-plan.html](strategy-lab-plan.html). Open 
 | [09-how-traders-practise.md](09-how-traders-practise.md) | How traders practise, traditional and modern, the six-tool gap, and the Lab redesigned as one workbench (the Photoshop reference) |
 | [10-the-lab-as-a-terminal.md](10-the-lab-as-a-terminal.md) | Why the workbench failed, how traders use a terminal day to day, how to onboard a first-time user, and the exercise levels mapped to each pain point |
 | [11-where-we-stand.md](11-where-we-stand.md) | Competitor analysis, December 2026: what changed since note 02, a feature comparison with the closest rivals, where Stonk Up is ahead and behind, and what to build next |
+| [12-real-data-and-broker-sync.md](12-real-data-and-broker-sync.md) | Licensed NSE end-of-day data options (costs, display rules, vendors) and broker-sync routes, kept ready for when the Lab moves off model data |
 
 ## Decisions this research supports
 
