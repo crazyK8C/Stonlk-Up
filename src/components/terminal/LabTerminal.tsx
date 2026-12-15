@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Circle, CircleDot, FastForward, HelpCircle, Pause, Play, RotateCcw, Shuffle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Chart } from './Chart';
+import { ProChart } from './ProChart';
 import { Hint, Tour, type TourStop } from './Coach';
 import {
   ACCOUNT,
@@ -574,7 +574,7 @@ export function LabTerminal({
             )}
           </div>
 
-          <div data-tour="chart" className="order-2 flex h-[300px] flex-col sm:h-[340px] lg:order-none lg:h-auto lg:min-h-[300px] lg:flex-1">
+          <div data-tour="chart" className="order-2 flex h-[420px] flex-col sm:h-[460px] lg:order-none lg:h-auto lg:min-h-[300px] lg:flex-1">
             <PanelHead label={`${name} · Daily`}>
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <span className="tabular-nums text-white">{px(shownLast)}</span>
@@ -612,7 +612,7 @@ export function LabTerminal({
               </div>
             </PanelHead>
             <div className="min-h-0 flex-1 p-1">
-              <Chart
+              <ProChart
                 candles={candles}
                 revealed={sim.revealed}
                 now={HISTORY}

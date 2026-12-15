@@ -2,7 +2,8 @@
 // Model markets for the Lab terminal. Every scenario is generated from a seed, so a run can be
 // replayed exactly, and no real prices are used (see note 05 on data licensing).
 
-export type Candle = { o: number; h: number; l: number; c: number };
+/** One daily bar. Volume is in shares. */
+export type Candle = { o: number; h: number; l: number; c: number; v: number };
 export type ScenarioId = 'drift' | 'trend' | 'stoptest' | 'crash' | 'hype';
 
 /** A stretch of the market: how many bars, average daily move and daily volatility. */
@@ -74,10 +75,14 @@ export function makeMarket(id: ScenarioId, seed: number): Candle[] {
       const c = o * Math.exp(s.mu + normal() * s.sigma);
       const h = Math.max(o, c) * (1 + Math.abs(normal()) * s.sigma * 0.5);
       const l = Math.min(o, c) * (1 - Math.abs(normal()) * s.sigma * 0.5);
-      out.push({ o, h, l, c });
+      out.push({ o, h, l, c, v: 0 });
       close = c;
     }
   }
+  // Volume uses its own stream so prices stay identical for a given seed; big moves trade more.
+  const vol = seeded(seed ^ 0x5bd1e995);
+  const base = 2e5 + vol() * 8e5;
+  for (const k of out) k.v = Math.round(base * (0.6 + vol() * 0.8) * (1 + Math.abs(k.c / k.o - 1) * 40));
   return out;
 }
 
