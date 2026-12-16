@@ -49,7 +49,7 @@ export function LabEntry() {
           </div>
           <dl className="mt-2 grid grid-cols-3 border-t border-[#1c1c1c] pt-4">
             {[
-              ['Solved', `${s.solved}/${s.total}`],
+              ['Mastered', `${s.mastered}/${s.total}`],
               ['Attempts', String(s.attempts)],
               ['Streak', `${s.streak}d`],
             ].map(([k, v]) => (
@@ -64,13 +64,13 @@ export function LabEntry() {
           <div className="mb-3 flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#5c5c5c]">
             <span>Five levels · six exercises</span>
             <span>
-              {s.solved}/{s.total} solved
+              {s.mastered}/{s.total} mastered
             </span>
           </div>
           <ol className="flex flex-col divide-y divide-[#1c1c1c] rounded-sm border border-[#1c1c1c]">
             {levels.map((e) => {
               const items = EXERCISES.filter((x) => x.level === e.level);
-              const solved = items.filter((x) => s.byEx[x.id].solved).length;
+              const solved = items.filter((x) => s.byEx[x.id].mastered).length;
               const live = items.some((x) => x.id === session?.ex);
               return (
                 <li key={e.level} className="flex items-center gap-4 px-4 py-3">
@@ -91,7 +91,7 @@ export function LabEntry() {
                     </div>
                   </div>
                   <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: live || solved === items.length ? A : '#5c5c5c' }}>
-                    {live ? 'In progress' : solved === items.length ? 'Solved' : `${solved}/${items.length}`}
+                    {live ? 'In progress' : solved === items.length ? 'Mastered' : `${solved}/${items.length}`}
                   </span>
                 </li>
               );

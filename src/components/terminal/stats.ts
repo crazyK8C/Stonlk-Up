@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { DIFFICULTY, EXERCISES, type Difficulty, type ExerciseType } from './exercises';
 import type { Attempt } from './store';
+import { mastery } from './debrief';
 
 export const QUADRANTS = ['Earned win', 'Bad beat', 'Dumb luck', 'Deserved loss'] as const;
 const DAY = 86400000;
@@ -10,6 +11,8 @@ export type ExerciseRecord = {
   attempts: number;
   passes: number;
   solved: boolean;
+  /** Passed on at least two markets with the latest attempt passing (see debrief.ts). */
+  mastered: boolean;
   bestR: number | null;
   last: number | null;
 };
@@ -23,6 +26,7 @@ export function labStats(log: Attempt[], now = Date.now()) {
       attempts: mine.length,
       passes: mine.filter((a) => a.pass).length,
       solved: mine.some((a) => a.pass),
+      mastered: mastery(e, log).mastered,
       bestR: trades.length ? Math.max(...trades.map((a) => a.r)) : null,
       last: mine.length ? Math.max(...mine.map((a) => a.at)) : null,
     };
@@ -31,7 +35,12 @@ export function labStats(log: Attempt[], now = Date.now()) {
   const solved = EXERCISES.filter((e) => byEx[e.id].solved);
   const byDifficulty = (['Easy', 'Medium', 'Hard'] as Difficulty[]).map((d) => {
     const all = EXERCISES.filter((e) => DIFFICULTY[e.id] === d);
-    return { d, total: all.length, solved: all.filter((e) => byEx[e.id].solved).length };
+    return {
+      d,
+      total: all.length,
+      solved: all.filter((e) => byEx[e.id].solved).length,
+      mastered: all.filter((e) => byEx[e.id].mastered).length,
+    };
   });
   const types = [...new Set(EXERCISES.map((e) => e.type))] as ExerciseType[];
   const byType = types.map((t) => {
@@ -67,6 +76,7 @@ export function labStats(log: Attempt[], now = Date.now()) {
   return {
     byEx,
     solved: solved.length,
+    mastered: EXERCISES.filter((e) => byEx[e.id].mastered).length,
     total: EXERCISES.length,
     byDifficulty,
     byType,
@@ -79,7 +89,7 @@ export function labStats(log: Attempt[], now = Date.now()) {
     perDay,
     activeDays: Object.keys(perDay).length,
     streak,
-    next: EXERCISES.find((e) => !byEx[e.id].solved) ?? null,
+    next: EXERCISES.find((e) => !byEx[e.id].mastered) ?? null,
   };
 }
 

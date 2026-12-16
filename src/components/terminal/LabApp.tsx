@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, Circle, CircleDot, LayoutGrid, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, Circle, CircleDot, LayoutGrid, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { go } from '@/lib/route';
 import { LogoMark } from '../Logo';
@@ -323,7 +323,7 @@ function ContinueCard({ s, onOpen }: { s: LabStats; onOpen: (id: string) => void
       />
       <div className="relative flex h-full flex-col gap-4">
         <span className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: A }}>
-          {s.attempts === 0 ? 'Start here' : ex ? 'Continue' : 'All exercises solved'}
+          {s.attempts === 0 ? 'Start here' : ex ? 'Continue' : 'All exercises mastered'}
         </span>
         {ex ? (
           <>
@@ -388,30 +388,33 @@ function SolvedCard({ s }: { s: LabStats }) {
             stroke={A}
             strokeWidth="6"
             strokeLinecap="butt"
-            strokeDasharray={`${(c * s.solved) / s.total} ${c}`}
+            strokeDasharray={`${(c * s.mastered) / s.total} ${c}`}
           />
         </svg>
         <div className="absolute inset-0 grid place-items-center text-center">
           <div>
             <div className="font-mono text-[26px] font-semibold tabular-nums text-white">
-              {s.solved}
+              {s.mastered}
               <span className="text-[15px] text-[#5c5c5c]">/{s.total}</span>
             </div>
-            <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#5c5c5c]">Solved</div>
+            <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#5c5c5c]">Mastered</div>
           </div>
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="font-mono text-[10.5px] text-[#5c5c5c]">
+          {s.solved} passed once · {s.mastered} mastered on a fresh market
+        </div>
         {s.byDifficulty.map((d) => (
           <div key={d.d}>
             <div className="flex justify-between font-mono text-[11px]">
               <span className="text-[#a1a1a1]">{d.d}</span>
               <span className="tabular-nums text-white">
-                {d.solved}
+                {d.mastered}
                 <span className="text-[#5c5c5c]">/{d.total}</span>
               </span>
             </div>
-            <Bar value={d.total ? d.solved / d.total : 0} />
+            <Bar value={d.total ? d.mastered / d.total : 0} />
           </div>
         ))}
       </div>
@@ -496,7 +499,7 @@ function ProblemRow({
   live: boolean;
   onOpen: (id: string) => void;
 }) {
-  const Icon = r.solved ? Check : r.attempts ? CircleDot : Circle;
+  const Icon = r.mastered ? BadgeCheck : r.solved ? Check : r.attempts ? CircleDot : Circle;
   const d = DIFFICULTY[e.id];
   return (
     <tr
@@ -504,7 +507,7 @@ function ProblemRow({
       className={cn('group cursor-pointer border-t border-[#141414] hover:bg-[#f5a524]/[0.05]', striped && 'bg-white/[0.012]')}
     >
       <td className="py-2.5 pl-4">
-        <Icon className="size-4" style={{ color: r.solved ? A : r.attempts ? '#8a8a8a' : '#333' }} />
+        <Icon className="size-4" style={{ color: r.mastered ? A : r.solved ? '#c4c4c4' : r.attempts ? '#8a8a8a' : '#333' }} />
       </td>
       <td className="py-2.5 pr-3">
         <div className="text-[13.5px] text-white group-hover:text-[#f5a524]">
@@ -545,8 +548,10 @@ function ProblemRow({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color: A }}>
               <span className="size-1.5 animate-pulse rounded-full" style={{ background: A }} /> In progress
             </span>
+          ) : r.mastered ? (
+            'Mastered'
           ) : r.solved ? (
-            'Retry'
+            'Re-practise'
           ) : r.attempts ? (
             'Try again'
           ) : (

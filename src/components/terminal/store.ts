@@ -17,6 +17,8 @@ export type Attempt = {
   label: string;
   confidence?: number;
   correct?: boolean;
+  /** The market the attempt ran on, so a re-practice can be told apart. */
+  seed?: number;
 };
 
 export function load<T>(key: string, fallback: T): T {
