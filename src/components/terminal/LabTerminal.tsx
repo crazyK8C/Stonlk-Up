@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Kunal Chaturvedi. All rights reserved. Proprietary and confidential; see LICENSE.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Circle, CircleDot, FastForward, HelpCircle, Pause, Play, RotateCcw, Shuffle } from 'lucide-react';
+import { BadgeCheck, Check, Circle, CircleDot, Crosshair, FastForward, HelpCircle, Pause, Play, RotateCcw, Shuffle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProChart } from './ProChart';
+import { debrief, mastery, type Debrief } from './debrief';
+import { FIX, LESSONS } from './lessons';
 import { Hint, Tour, type TourStop } from './Coach';
 import {
   ACCOUNT,
@@ -325,6 +327,7 @@ export function LabTerminal({
         label: correct ? 'Right' : 'Wrong',
         confidence: plan.confidence,
         correct,
+        seed,
       };
     } else {
       const cash = sim.fills.reduce(
@@ -341,6 +344,7 @@ export function LabTerminal({
         pnl: cash,
         r: loss > 0 ? cash / loss : 0,
         label: quadrant(verdict.pass, cash).name,
+        seed,
       };
     }
     setResult({ outcome, verdict, attempt });
@@ -355,7 +359,7 @@ export function LabTerminal({
     // On phones the review is at the bottom of the page: take the user to it.
     if (compact)
       setTimeout(() => document.querySelector('[data-tour="bottom"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-  }, [sim.done, phase, candles, entry, ex, plan, sim.fills, sim.maxQty, sim.widened, compact]);
+  }, [sim.done, phase, candles, entry, ex, plan, sim.fills, sim.maxQty, sim.widened, compact, seed]);
 
   const commit = () => {
     setSim({ ...freshSim(plan), open: ex.mode === 'trade' });
@@ -390,6 +394,14 @@ export function LabTerminal({
       : 0;
 
   const passed = new Set(log.filter((a) => a.pass).map((a) => a.ex));
+  const mastered = useMemo(() => new Set(EXERCISES.filter((e) => mastery(e, log).mastered).map((e) => e.id)), [log]);
+  // The debrief for the finished run, and the bars it flags on the chart.
+  const brief = useMemo(() => (result ? debrief(ex, result.outcome, candles, log) : null), [result, ex, candles, log]);
+  const flags = useMemo(
+    () => (brief ? brief.moments.filter((m) => m.kind === 'mistake').map((m, i) => ({ bar: m.bar, label: String(i + 1) })) : undefined),
+    [brief],
+  );
+  const [focus, setFocus] = useState<{ bar: number; key: number } | null>(null);
   const tried = new Set(log.map((a) => a.ex));
   const nextEx = EXERCISES[EXERCISES.findIndex((e) => e.id === ex.id) + 1];
 
@@ -486,7 +498,7 @@ export function LabTerminal({
         <aside data-tour="exercises" className="flex min-h-0 flex-col border-b border-[#1c1c1c] bg-[#080808] lg:border-b-0 lg:border-r">
           <PanelHead label="Exercises">
             <span className="font-mono text-[10px] text-[#5c5c5c]">
-              {passed.size}/{EXERCISES.length} passed
+              {mastered.size}/{EXERCISES.length} mastered
             </span>
           </PanelHead>
           <div className="flex gap-1 overflow-x-auto p-2 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:p-2">
@@ -499,7 +511,7 @@ export function LabTerminal({
                   </div>
                   {items.map((e) => {
                     const on = e.id === ex.id;
-                    const Icon = passed.has(e.id) ? Check : tried.has(e.id) ? CircleDot : Circle;
+                    const Icon = mastered.has(e.id) ? BadgeCheck : passed.has(e.id) ? Check : tried.has(e.id) ? CircleDot : Circle;
                     return (
                       <button
                         key={e.id}
@@ -514,7 +526,7 @@ export function LabTerminal({
                         <Icon
                           className={cn(
                             'mt-0.5 size-3.5 shrink-0',
-                            passed.has(e.id) ? 'text-[#f5a524]' : on ? 'text-[#f5a524]' : 'text-[#4a4a4a]',
+                            mastered.has(e.id) || on ? 'text-[#f5a524]' : passed.has(e.id) ? 'text-[#a1a1aa]' : 'text-[#4a4a4a]',
                           )}
                         />
                         <span className="flex min-w-0 flex-col">
@@ -618,6 +630,8 @@ export function LabTerminal({
                 now={HISTORY}
                 checkpoints={ex.checkpoints}
                 fills={sim.fills}
+                flags={phase === 'review' ? flags : undefined}
+                focus={focus}
                 lines={
                   ex.mode === 'trade' && phase !== 'brief'
                     ? [
@@ -631,7 +645,7 @@ export function LabTerminal({
             </div>
           </div>
 
-          <div data-tour="bottom" className="order-4 flex h-[230px] shrink-0 lg:order-none flex-col border-t border-[#1c1c1c] bg-[#080808]">
+          <div data-tour="bottom" className={cn('order-4 flex shrink-0 flex-col lg:order-none', phase === 'review' ? 'h-[560px] sm:h-[440px] lg:h-[330px]' : 'h-[230px]', 'border-t border-[#1c1c1c] bg-[#080808]')}>
             <div className="flex h-8 shrink-0 items-center gap-1 border-b border-[#1c1c1c] px-2">
               {(['blotter', 'feed', 'review'] as const).map((t) => (
                 <button
@@ -653,9 +667,13 @@ export function LabTerminal({
               {tab === 'review' &&
                 (result ? (
                   <Review
+                    key={result.attempt.at}
                     ex={ex}
                     result={result}
+                    brief={brief!}
                     log={log}
+                    nextTitle={nextEx ? `${nextEx.id} ${nextEx.title}` : undefined}
+                    onFocus={(bar) => setFocus((f) => ({ bar, key: (f?.key ?? 0) + 1 }))}
                     onRetry={() => open(ex.id, 'plan')}
                     onNext={nextEx ? () => open(nextEx.id) : undefined}
                   />
@@ -1049,105 +1067,296 @@ function Feed({ ex, offset, running }: { ex: Exercise; offset: number; running: 
   );
 }
 
+const LOOP = ['Practise', 'What you missed', 'How to be better', 'Relearn', 'Move ahead'] as const;
+
 function Review({
   ex,
   result,
+  brief,
   log,
+  nextTitle,
+  onFocus,
   onRetry,
   onNext,
 }: {
   ex: Exercise;
   result: Result;
+  brief: Debrief;
   log: Attempt[];
+  nextTitle?: string;
+  onFocus: (bar: number) => void;
   onRetry: () => void;
   onNext?: () => void;
 }) {
   const { outcome, verdict, attempt } = result;
+  const [stage, setStage] = useState(1);
+  const [answer, setAnswer] = useState<number | null>(null);
   const q = quadrant(verdict.pass, outcome.pnl);
-  const calls = log.filter((a) => a.ex === ex.id && a.confidence !== undefined);
-  const hit = calls.filter((a) => a.correct).length;
-  const avgConf = calls.reduce((s, a) => s + (a.confidence ?? 0), 0) / (calls.length || 1);
+  const lesson = LESSONS[ex.id];
+  const m = mastery(ex, log);
+  const mistakes = brief.moments.filter((x) => x.kind === 'mistake');
+  const check = lesson.relearn.check;
+  const learned = answer === check.answer;
   const exit = outcome.fills.find((f) => f.qty > 0 && f.action !== 'add' && f.action !== 'trim') ?? outcome.fills[outcome.fills.length - 1];
+
+  const Next = ({ to, label }: { to: number; label: string }) => (
+    <button
+      onClick={() => setStage(to)}
+      className="h-8 rounded-sm bg-[#f5a524] px-3 font-mono text-[11px] font-semibold text-black hover:brightness-110"
+    >
+      {label} ›
+    </button>
+  );
+  const retryBtn = (primary: boolean) => (
+    <button
+      onClick={onRetry}
+      className={cn(
+        'inline-flex h-8 items-center gap-1.5 rounded-sm px-3 font-mono text-[11px]',
+        primary ? 'bg-[#f5a524] font-semibold text-black hover:brightness-110' : 'border border-[#333333] text-[#d4d4d8] hover:border-[#5c5c5c]',
+      )}
+    >
+      <RotateCcw className="size-3.5" /> Re-practise on a new market
+    </button>
+  );
+
   return (
-    <div className="grid gap-4 p-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {ex.mode === 'predict' ? (
-            <span
+    <div className="flex flex-col">
+      {/* The loop, with where this run stands in it */}
+      <ol className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-[#1c1c1c] bg-[#080808] px-3 py-2">
+        {LOOP.map((name, i) => (
+          <li key={name} className="flex shrink-0 items-center gap-1">
+            <button
+              onClick={() => i > 0 && setStage(i)}
+              disabled={i === 0}
               className={cn(
-                'rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold',
-                attempt.correct ? 'bg-[#f5a524] text-black' : 'bg-[#e4e4e7] text-black',
+                'flex items-center gap-1.5 rounded-sm px-1.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em]',
+                i === stage ? 'bg-[#f5a524]/10 text-[#f5a524]' : i < stage ? 'text-[#a1a1aa] hover:text-white' : 'text-[#5c5c5c] hover:text-[#a1a1aa]',
               )}
             >
-              {attempt.correct ? 'RIGHT' : 'WRONG'} AT {attempt.confidence}%
-            </span>
-          ) : (
-            <>
               <span
                 className={cn(
-                  'rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold text-black',
-                  verdict.pass ? 'bg-[#f5a524]' : 'bg-[#e4e4e7]',
+                  'grid size-4 place-items-center rounded-full border text-[9px]',
+                  i < stage ? 'border-[#f5a524] bg-[#f5a524] text-black' : i === stage ? 'border-[#f5a524]' : 'border-[#333]',
                 )}
               >
-                OBJECTIVE {verdict.pass ? 'PASSED' : 'MISSED'}
+                {i < stage ? <Check className="size-2.5" strokeWidth={3} /> : i + 1}
               </span>
-              <span className="font-mono text-[12px] text-white">{q.name}</span>
-            </>
-          )}
-        </div>
-        {ex.mode === 'predict' ? (
-          <p className="text-[12.5px] leading-relaxed text-[#a1a1aa]">
-            Price went from {px(outcome.entry)} to {px(outcome.lastClose)}. Across your {calls.length} call
-            {calls.length === 1 ? '' : 's'} in 1.1 you were right {hit} time{hit === 1 ? '' : 's'} (
-            {Math.round((hit / (calls.length || 1)) * 100)}%) with an average confidence of {Math.round(avgConf)}%.{' '}
-            {calls.length < 5
-              ? 'Make at least five calls before reading anything into this.'
-              : hit / calls.length + 0.1 < avgConf / 100
-                ? 'Your confidence is running ahead of your hit rate: lower it.'
-                : 'Your confidence roughly matches your hit rate. That is calibration.'}
-          </p>
-        ) : (
-          <>
-            <p className="text-[12.5px] leading-relaxed text-[#a1a1aa]">{q.text}</p>
-            <ul className="flex flex-col gap-1 text-[12.5px] text-[#d4d4d8]">
-              {verdict.notes.map((n) => (
-                <li key={n} className="flex gap-2">
-                  <span className="text-[#f5a524]">›</span>
-                  {n}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <div className="mt-1 flex gap-2">
-          <button
-            onClick={onRetry}
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-[#333333] px-3 font-mono text-[11px] text-[#d4d4d8] hover:border-[#5c5c5c]"
-          >
-            <RotateCcw className="size-3.5" /> Retry, new market
-          </button>
-          {onNext && (
-            <button
-              onClick={onNext}
-              className="h-8 rounded-sm bg-[#f5a524] px-3 font-mono text-[11px] font-semibold text-black hover:brightness-110"
-            >
-              Next exercise ›
+              {name}
             </button>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        {ex.mode === 'trade' && (
-          <div className="rounded-sm border border-[#1c1c1c] px-3 py-1">
-            <Row k="Result" v={inr(outcome.pnl)} tone={outcome.pnl >= 0 ? 'text-[#f5a524]' : 'text-[#a1a1aa]'} />
-            <Row k="In units of planned risk" v={`${attempt.r >= 0 ? '+' : ''}${attempt.r.toFixed(2)}R`} />
-            <Row k="Closed by" v={exit ? (exit.action === 'end' ? 'end of run' : exit.action) : '—'} />
+            {i < LOOP.length - 1 && <span className="text-[#333]">›</span>}
+          </li>
+        ))}
+      </ol>
+
+      <div className="p-3">
+        {stage === 1 && (
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {ex.mode === 'predict' ? (
+                  <span className={cn('rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold text-black', attempt.correct ? 'bg-[#f5a524]' : 'bg-[#e4e4e7]')}>
+                    {attempt.correct ? 'RIGHT' : 'WRONG'} AT {attempt.confidence}%
+                  </span>
+                ) : (
+                  <>
+                    <span className={cn('rounded-sm px-2 py-0.5 font-mono text-[11px] font-semibold text-black', verdict.pass ? 'bg-[#f5a524]' : 'bg-[#e4e4e7]')}>
+                      OBJECTIVE {verdict.pass ? 'PASSED' : 'MISSED'}
+                    </span>
+                    <span className="font-mono text-[12px] text-white">{q.name}</span>
+                    <span className="text-[12px] text-[#8a8a8a]">{q.text}</span>
+                  </>
+                )}
+              </div>
+              <ol className="flex flex-col gap-1.5">
+                {brief.moments.map((x, i) => {
+                  const n = mistakes.indexOf(x);
+                  return (
+                    <li key={i} className="flex gap-2.5 rounded-sm border border-[#1c1c1c] p-2">
+                      <span
+                        className={cn(
+                          'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full font-mono text-[10px]',
+                          x.kind === 'mistake' ? 'bg-[#f5a524] font-semibold text-black' : x.kind === 'good' ? 'border border-[#f5a524]/50 text-[#f5a524]' : 'border border-[#333] text-[#8a8a8a]',
+                        )}
+                      >
+                        {x.kind === 'mistake' ? n + 1 : x.kind === 'good' ? <Check className="size-3" /> : 'i'}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12.5px] text-white">{x.title}</span>
+                        <span className="block text-[12px] leading-relaxed text-[#a1a1aa]">{x.detail}</span>
+                      </span>
+                      <button
+                        onClick={() => onFocus(x.bar)}
+                        className="h-6 shrink-0 self-start rounded-sm px-1.5 text-[#5c5c5c] hover:bg-white/5 hover:text-[#f5a524]"
+                        aria-label="Show on chart"
+                        title="Show on chart"
+                      >
+                        <Crosshair className="size-3.5" />
+                      </button>
+                    </li>
+                  );
+                })}
+                {mistakes.length === 0 && ex.mode === 'trade' && (
+                  <li className="text-[12px] text-[#a1a1aa]">Nothing missed on this run: every move came from the plan.</li>
+                )}
+              </ol>
+            </div>
+            <div className="flex flex-col gap-2">
+              {ex.mode === 'trade' && brief.plan && (
+                <div className="rounded-sm border border-[#1c1c1c] px-3 py-1">
+                  <Row k="Your result" v={inr(outcome.pnl)} tone={outcome.pnl >= 0 ? 'text-[#f5a524]' : 'text-[#a1a1aa]'} />
+                  <Row k="Plan alone, no changes" v={`${inr(brief.plan.pnl)} · ${brief.plan.by}`} />
+                  <Row
+                    k="Your changes were worth"
+                    v={`${brief.plan.diff >= 0 ? '+' : ''}${inr(brief.plan.diff)}`}
+                    tone={Math.abs(brief.plan.diff) < 1 ? 'text-[#8a8a8a]' : brief.plan.diff > 0 ? 'text-[#f5a524]' : 'text-[#a1a1aa]'}
+                  />
+                  <Row k="In units of planned risk" v={`${attempt.r >= 0 ? '+' : ''}${attempt.r.toFixed(2)}R`} />
+                  <Row k="Closed by" v={exit ? (exit.action === 'end' ? 'end of run' : exit.action) : '—'} />
+                </div>
+              )}
+              {ex.mode === 'trade' && brief.plan && brief.plan.diff > 0 && mistakes.length > 0 && (
+                <p className="text-[11.5px] leading-relaxed text-[#8a8a8a]">
+                  Breaking the plan paid this time. That is the outcome, not the process: across many runs it costs more than it saves.
+                </p>
+              )}
+              <div>
+                <Next to={2} label="How to be better" />
+              </div>
+            </div>
           </div>
         )}
-        <div className="rounded-sm border border-[#1c1c1c] p-3">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">Why this matters · {ex.pain}</div>
-          <p className="mt-1 text-[12px] leading-relaxed text-[#a1a1aa]">{ex.why}</p>
-        </div>
+
+        {stage === 2 && (
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-2">
+              {brief.mistakes.length ? (
+                brief.mistakes.map((id) => (
+                  <div key={id} className="rounded-sm border border-[#f5a524]/30 bg-[#f5a524]/[0.04] p-3">
+                    <div className="text-[13px] font-medium text-white">{FIX[id].title}</div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-[#a1a1aa]">{FIX[id].text}</p>
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-sm border border-[#1c1c1c] p-3 text-[12px] leading-relaxed text-[#a1a1aa]">
+                  No mistakes to fix on this run. The aim now is to repeat it on a market you have not seen, so you know it was the habit and not the chart.
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="rounded-sm border border-[#1c1c1c] p-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">The rule</div>
+                <div className="mt-1 text-[13px] text-white">{lesson.rule}</div>
+                <ol className="mt-2 flex flex-col gap-1 text-[12px] text-[#a1a1aa]">
+                  {lesson.how.map((h, i) => (
+                    <li key={h} className="flex gap-2">
+                      <span className="font-mono text-[#5c5c5c]">{i + 1}</span>
+                      {h}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div>
+                <Next to={3} label="Relearn" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {stage === 3 && (
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-2">
+              <div className="text-[13px] text-white">{lesson.relearn.idea}</div>
+              <ul className="flex flex-col gap-1 text-[12px] text-[#a1a1aa]">
+                {lesson.relearn.points.map((p) => (
+                  <li key={p} className="flex gap-2">
+                    <span className="text-[#f5a524]">›</span>
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <div className="rounded-sm border border-[#1c1c1c] p-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5a524]">Why this matters · {ex.pain}</div>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#a1a1aa]">{ex.why}</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5c5c5c]">Check before you re-practise</div>
+              <div className="text-[12.5px] text-white">{check.q}</div>
+              <div className="grid gap-1.5">
+                {check.options.map((o, i) => (
+                  <button
+                    key={o}
+                    onClick={() => setAnswer(i)}
+                    className={cn(
+                      'rounded-sm border px-2.5 py-1.5 text-left text-[12px]',
+                      answer === i
+                        ? i === check.answer
+                          ? 'border-[#f5a524] bg-[#f5a524]/10 text-white'
+                          : 'border-[#5c5c5c] bg-white/[0.04] text-[#a1a1aa] line-through'
+                        : 'border-[#262626] text-[#d4d4d8] hover:border-[#5c5c5c]',
+                    )}
+                  >
+                    {o}
+                  </button>
+                ))}
+              </div>
+              {answer !== null && (
+                <p className="text-[12px] leading-relaxed text-[#a1a1aa]">
+                  {learned ? <span className="text-[#f5a524]">Right. </span> : <span className="text-white">Not quite. Try again. </span>}
+                  {learned && check.why}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {learned ? retryBtn(true) : null}
+                {learned && <Next to={4} label="Move ahead" />}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {stage === 4 && (
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                {m.mastered ? <BadgeCheck className="size-5 text-[#f5a524]" /> : <CircleDot className="size-5 text-[#8a8a8a]" />}
+                <span className="text-[14px] text-white">{m.mastered ? `${ex.id} mastered` : `${ex.id} not mastered yet`}</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[#1c1c1c]">
+                <div className="h-full rounded-full bg-[#f5a524]" style={{ width: `${Math.round(m.progress * 100)}%` }} />
+              </div>
+              <p className="text-[12px] leading-relaxed text-[#a1a1aa]">{m.text}</p>
+              <p className="text-[11.5px] leading-relaxed text-[#5c5c5c]">
+                Every re-practice uses a market you have not seen, so a pass means the habit held, not that you remembered the chart.
+              </p>
+            </div>
+            <div className="flex flex-col items-start gap-2">
+              {m.mastered ? (
+                <>
+                  {onNext ? (
+                    <button
+                      onClick={onNext}
+                      className="h-8 rounded-sm bg-[#f5a524] px-3 font-mono text-[11px] font-semibold text-black hover:brightness-110"
+                    >
+                      Move ahead: {nextTitle} ›
+                    </button>
+                  ) : (
+                    <span className="text-[12.5px] text-white">That was the last exercise. Every level done.</span>
+                  )}
+                  {retryBtn(false)}
+                </>
+              ) : (
+                <>
+                  {learned ? retryBtn(true) : <Next to={3} label="Finish the relearn check" />}
+                  {onNext && (
+                    <button onClick={onNext} className="font-mono text-[11px] text-[#5c5c5c] underline-offset-2 hover:text-[#a1a1aa] hover:underline">
+                      Skip ahead anyway
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

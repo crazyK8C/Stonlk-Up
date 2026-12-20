@@ -32,6 +32,7 @@ const DOWN = '#6b6b6b';
 const GREY = ['#e4e4e4', '#a1a1a1', '#6b6b6b'];
 const BASE = Date.UTC(2020, 0, 1) / 1000;
 const IND_KEY = 'stonkup.terminal.indicators';
+const NO_FLAGS: { bar: number; label: string }[] = [];
 
 type Line = { price: number; label: string; color: string; dash?: string };
 
@@ -47,6 +48,8 @@ export function ProChart({
   lines,
   fills,
   checkpoints,
+  flags = NO_FLAGS,
+  focus,
 }: {
   candles: Candle[];
   revealed: number;
@@ -55,6 +58,10 @@ export function ProChart({
   lines: Line[];
   fills: Fill[];
   checkpoints: number[];
+  /** Numbered rings on the bars the debrief talks about. */
+  flags?: { bar: number; label: string }[];
+  /** Scrolls the chart to centre on a bar; a new key repeats the move. */
+  focus?: { bar: number; key: number } | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -221,20 +228,34 @@ export function ProChart({
     );
   }, [lines]);
 
-  // Fills as arrows on the bars where they happened.
+  // Fills as arrows on the bars where they happened, and debrief flags as numbered rings.
   useEffect(() => {
-    markers.current?.setMarkers(
-      [...fills]
-        .sort((a, b) => a.bar - b.bar)
-        .map((f) => ({
-          time: tOf(f.bar),
-          position: f.action === 'add' ? ('belowBar' as const) : ('aboveBar' as const),
-          shape: f.action === 'add' ? ('arrowUp' as const) : ('arrowDown' as const),
-          color: f.action === 'add' || f.action === 'target' ? A : f.action === 'stop' ? DOWN : '#e4e4e4',
-          text: f.action === 'end' ? 'END' : f.action.toUpperCase(),
-        })),
-    );
-  }, [fills]);
+    const arrows = fills.map((f) => ({
+      time: tOf(f.bar),
+      position: f.action === 'add' ? ('belowBar' as const) : ('aboveBar' as const),
+      shape: f.action === 'add' ? ('arrowUp' as const) : ('arrowDown' as const),
+      color: f.action === 'add' || f.action === 'target' ? A : f.action === 'stop' ? DOWN : '#e4e4e4',
+      text: f.action === 'end' ? 'END' : f.action.toUpperCase(),
+    }));
+    const rings = flags.map((g) => ({
+      time: tOf(g.bar),
+      position: 'belowBar' as const,
+      shape: 'circle' as const,
+      color: A,
+      text: g.label,
+      size: 1.4,
+    }));
+    markers.current?.setMarkers([...arrows, ...rings].sort((a, b) => (a.time as number) - (b.time as number)));
+  }, [fills, flags]);
+
+  // Centre on the bar the debrief points at, keeping the current zoom.
+  useEffect(() => {
+    const ts = chart.current?.timeScale();
+    const r = ts?.getVisibleLogicalRange();
+    if (!ts || !r || !focus) return;
+    const half = Math.max(10, (r.to - r.from) / 2);
+    ts.setVisibleLogicalRange({ from: focus.bar - half, to: focus.bar + half });
+  }, [focus]);
 
   // The decision line, hidden-future hatch and checkpoint ticks follow the chart as it scrolls.
   useEffect(() => {
